@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" class="sand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="open-ring is tested on one ring, the aaboRing Plus (SR09). Newer aaboRings may work. boAt and Ultrahuman rings are planned but not supported yet.">
+<title>Which smart rings work with open-ring?</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f1e8">
+<link rel="stylesheet" href="/src/guide.css">
+</head>
+<body class="reading">
+<!--header-->
+<main class="wrap">
+<article>
+  <p class="crumbs"><a href="/">Home</a></p>
+  <h1>Which smart rings work with open-ring?</h1>
+  <p class="lede">One is tested: the aaboRing Plus, model SR09, on firmware 1.4.4. Newer aaboRings may work, but nobody has tried them. boAt and Ultrahuman rings are planned and can't be read yet.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Rings and their support"><table>
+    <thead><tr><th scope="col">Ring</th><th scope="col">Bluetooth name starts with</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      <tr><td>aaboRing Plus</td><td><code>SR09</code></td><td>Tested on one ring</td></tr>
+      <tr><td>Newer aaboRings, such as aaboRing 4</td><td><code>SR23</code>, <code>SR28</code>, <code>aaboRing4</code></td><td>Not tried. Basic readings are likely, history is unknown.</td></tr>
+      <tr><td>boAt</td><td></td><td>Planned, not supported</td></tr>
+      <tr><td>Ultrahuman</td><td></td><td>Planned, not supported</td></tr>
+    </tbody>
+  </table></div>
+  <h2>What it reads from the aaboRing Plus</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Readings and how far each is tested"><table>
+    <thead><tr><th scope="col">Reading</th><th scope="col">How far it is tested</th></tr></thead>
+    <tbody>
+      <tr><td>Battery, firmware and skin temperature</td><td>Read from a real ring</td></tr>
+      <tr><td>Live heart rate, oxygen and variability</td><td>Read from a real ring</td></tr>
+      <tr><td>Stored heart rate and variability history</td><td>Read from a real ring</td></tr>
+      <tr><td>Stored oxygen history</td><td>Written from the app's code, not yet seen from a ring</td></tr>
+      <tr><td>Sleep stages, workouts, ECG</td><td>Not built. This ring has no ECG.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="notice"><strong>Not proven yet.</strong> We have read a real ring with this code, but through a small Bluetooth bridge on a computer. Connecting straight from Chrome or Edge has not been confirmed. If you try it, <a href="https://github.com/hirawat-ll/open-ring/issues">tell us what happened</a>.</p>
+  <h2>How to try a ring that isn't listed</h2>
+  <p>Rings sold under other names may come from the same maker and work the same way.</p>
+  <ol>
+    <li>Close the ring's official app, or turn off Bluetooth on your phone.</li>
+    <li><a href="/app/">Open the app</a> in Chrome or Edge and choose <strong>My ring isn't listed</strong>.</li>
+    <li>Pick your ring. The app only sends commands that read. That was safe on the ring we tested, but nobody has checked other models. Stop if anything odd happens.</li>
+    <li><a href="https://github.com/hirawat-ll/open-ring/issues">Tell us the model and what worked</a>. Bluetooth messages hold personal data, so <a href="https://github.com/hirawat-ll/open-ring/blob/main/CONTRIBUTING.md#remove-personal-data">remove it first</a>.</li>
+  </ol>
+  <p>If you write code, see <a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/ADDING_A_RING.md">how to add a ring</a>.</p>
+  <p class="note">Updated <time datetime="2026-12-22">22 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+</article>
+</main>
+<!--footer-->
+</body>
+</html>

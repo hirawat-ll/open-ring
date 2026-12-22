@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" class="sand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Copy the history stored on an aaboRing in Chrome or Edge, then save it as CSV or JSON. What each column means, and what you can't get back.">
+<title>How to export aaboRing data to CSV or JSON</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f1e8">
+<link rel="stylesheet" href="/src/guide.css">
+</head>
+<body class="reading">
+<!--header-->
+<main class="wrap">
+<article>
+  <p class="crumbs"><a href="/">Home</a> / <a href="/guides/">Guides</a></p>
+  <h1>How to export aaboRing data to CSV or JSON</h1>
+  <p class="lede">Open open-ring in Chrome or Edge, connect the ring, choose Copy history, then Save CSV or Save JSON. It is free, and you don't need an account. You only get what is still stored on the ring, so copy it before the aaboRing app syncs.</p>
+<p class="notice"><strong>Not proven yet.</strong> We have read a real ring with this code, but through a small Bluetooth bridge on a computer. Connecting straight from Chrome or Edge has not been confirmed. If you try it, <a href="https://github.com/hirawat-ll/open-ring/issues">tell us what happened</a>.</p>
+  <h2>Before you start</h2>
+  <ul>
+    <li>Use Chrome or Edge on a computer or an Android phone. Safari, Firefox and all iPhone browsers can't use Bluetooth from a web page.</li>
+    <li>Close the aaboRing app, or turn off Bluetooth on your phone. The ring talks to one device at a time.</li>
+    <li>Going by its code, the aaboRing app erases the ring's history after it syncs. Copy with open-ring first if you use both.</li>
+  </ul>
+  <h2>Save your readings</h2>
+  <ol>
+    <li><a href="/app/">Open the app</a> and keep the ring next to your computer or phone.</li>
+    <li>Choose <strong>Connect ring</strong> and pick the name that starts with <code>SR09</code>.</li>
+    <li>Choose <strong>Copy history</strong>. The readings also stay on the ring.</li>
+    <li>Choose <strong>Save CSV</strong> for a spreadsheet, or <strong>Save JSON</strong> for code. The file holds every reading saved in your browser, not just the day on screen.</li>
+  </ol>
+  <h2>What is in the file</h2>
+  <p>The ring stores one record every five minutes. An empty cell means the ring sent no reading. Nothing is filled in.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Columns in the CSV file"><table>
+    <thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>time</code></td><td>When it was recorded, in UTC. JSON uses milliseconds since 1970.</td></tr>
+      <tr><td><code>heartRate</code></td><td>Beats per minute</td></tr>
+      <tr><td><code>hrv</code></td><td>Heart rate variability, in milliseconds</td></tr>
+      <tr><td><code>spo2</code></td><td>Blood oxygen, in percent</td></tr>
+      <tr><td><code>respiration</code></td><td>Breaths per minute</td></tr>
+      <tr><td><code>temperature</code></td><td>Skin temperature, in °C</td></tr>
+      <tr><td><code>steps</code>, <code>motion</code></td><td>Steps, and how much the ring moved</td></tr>
+      <tr><td><code>worn</code>, <code>charging</code>, <code>workout</code></td><td>What the ring was doing</td></tr>
+      <tr><td><code>raw</code></td><td>The original message from the ring, so you can check our work</td></tr>
+    </tbody>
+  </table></div>
+  <p>The file holds health data. Think before you share it. It leaves out the ring's Bluetooth address.</p>
+  <h2>What you can't export this way</h2>
+  <ul>
+    <li><strong>Older history.</strong> Once the official app has synced and erased the ring, open-ring can't bring those readings back.</li>
+    <li><strong>Sleep stages.</strong> open-ring doesn't work them out.</li>
+    <li><strong>Some oxygen history, perhaps.</strong> We wrote support for the ring's oxygen records by reading code, and have not seen one from a real ring.</li>
+  </ul>
+  <h2>Read next</h2>
+  <ul><li><a href="/guides/aaboring-app-readings/">Does the aaboRing app change your readings?</a></li><li><a href="/guides/aaboring-not-connecting/">aaboRing not connecting?</a></li></ul>
+  <p class="note">Updated <time datetime="2026-12-22">22 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+</article>
+</main>
+<!--footer-->
+</body>
+</html>

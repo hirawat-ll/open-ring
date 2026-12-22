@@ -1,0 +1,22 @@
+@import '@fontsource-variable/familjen-grotesk/wght.css';
+@import '@fontsource-variable/imbue/standard.css';
+@import './base.css';
+
+/* The reading pages: rings, guides and privacy. No script. */
+.wrap { width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: clamp(20px, 4.4vw, 64px); }
+.bar nav { display: flex; gap: 32px; } .bar nav a, .foot nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; } nav a:hover { text-decoration: underline; }
+article { max-width: 44rem; margin-inline: auto; padding-block: clamp(28px, 5vw, 72px) clamp(72px, 9vw, 128px); }
+article p, article li { text-wrap: pretty; }
+.crumbs { margin: 0 0 18px; color: var(--soft); font-size: .92rem; }
+h1 { margin-bottom: 24px; font-family: var(--serif); font-weight: 300; font-size: clamp(2.9rem, 6vw, 4.6rem); line-height: .98; letter-spacing: -.03em; }
+.lede { margin: 0 0 32px; font-size: 1.25rem; line-height: 1.45; }
+article h2 { margin: 52px 0 14px; font-size: 2.2rem; }
+article ul, article ol { padding-left: 1.3em; } article li { margin-block: 10px; }
+.notice { margin-block: 28px; padding: 18px 22px; border-radius: 16px; background: var(--panel); }
+article > .note { margin-top: 56px; }
+.scroll { overflow-x: auto; margin-block: 20px; }
+table { width: 100%; border-collapse: collapse; } th, td { padding: 12px 20px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } th { font-weight: 600; }
+code { font-size: .92em; }
+article .list { margin-top: 40px; padding: 0; list-style: none; } .list li { margin: 0; padding-block: 26px; border-top: 1px solid var(--line); } .list h2 { margin: 0 0 10px; line-height: 1.08; } .list p { margin: 0; color: var(--soft); }
+.foot { padding-block: 40px; background: var(--panel); } .foot nav { display: flex; flex-wrap: wrap; gap: 0 28px; margin-bottom: 16px; } .fine { margin: 0; max-width: 62ch; color: var(--soft); font-size: .9rem; }
+@media (max-width: 700px) { .bar nav { order: 3; width: 100%; gap: 24px; } article h2 { font-size: 1.9rem; } }

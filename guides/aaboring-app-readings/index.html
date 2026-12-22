@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" class="sand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="In version 3.0.50 of the Android app, the code replaces oxygen readings from 70% to 94% with a random number from 95 to 98. What we found and how.">
+<title>Does the aaboRing app change your readings?</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f1e8">
+<link rel="stylesheet" href="/src/guide.css">
+</head>
+<body class="reading">
+<!--header-->
+<main class="wrap">
+<article>
+  <p class="crumbs"><a href="/">Home</a> / <a href="/guides/">Guides</a></p>
+  <h1>Does the aaboRing app change your readings?</h1>
+  <p class="lede">Its code does, in version 3.0.50 for Android. When it copies history from an SR09 ring, it replaces any oxygen reading from 70% to 94% with a random number from 95 to 98. It also lowers high resting heart rates.</p>
+<p class="notice"><strong>How we know.</strong> We read the app's code in December 2026. We did not compare its screens with raw ring data. So this says what the code does, not what we watched happen. Other versions, the iPhone app and newer rings may differ. aabo has not reviewed this page.</p>
+  <h2>What the code changes</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Changes made by the app's code"><table>
+    <thead><tr><th scope="col">When the ring sends</th><th scope="col">The code stores</th></tr></thead>
+    <tbody>
+      <tr><td>Oxygen from 70% to 94%</td><td>A random number from 95 to 98</td></tr>
+      <tr><td>Heart rate of 111 or more, with little movement and no workout</td><td>The rate divided by 1.4 to 2.3. For example, 130 becomes 86.</td></tr>
+      <tr><td>Heart rate under 80 in a workout</td><td>A random number from 80 to 90</td></tr>
+      <tr><td>Heart rate from 1 to 49 while worn and not charging</td><td>50</td></tr>
+      <tr><td>A sleep period with no oxygen reading, naps aside</td><td>A random number from 95 to 99</td></tr>
+      <tr><td>A sleep period with no breathing rate, naps aside</td><td>Average heart rate divided by 4</td></tr>
+    </tbody>
+  </table></div>
+  <p>The full list is in our <a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/PROTOCOL.md#changes-the-official-library-makes">protocol notes</a>.</p>
+  <h2>Why it matters</h2>
+  <p>Low oxygen and a high resting heart rate are the readings people most want to notice. If an app replaces them, you can't notice them.</p>
+  <h2>Why would an app do this?</h2>
+  <p>We don't know. Light sensors do misread, for example by counting each beat twice. Lowering high heart rates may be meant to fix that. We have no explanation for the random oxygen values.</p>
+  <h2>Does that mean the raw reading is right?</h2>
+  <p>No. A ring can report low oxygen because it is loose, cold or moving. A raw reading is what the sensor reported, and nothing more. If a reading worries you, check with a proper oximeter or ask a doctor.</p>
+  <h2>See what your ring sent</h2>
+  <p>open-ring shows the ring's own numbers and circles each one the app's code would change. You can <a href="/app/#demo">try it with sample data</a>, or <a href="/guides/export-aaboring-data/">export your own readings</a>.</p>
+  <h2>Check it yourself</h2>
+  <p>Use your own copy of the app. Look for <code>kotlin.random</code> in the <code>lib.linktop.nexring</code> package. Our <a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/COMPANY_APP.md">full notes</a> also cover erased history and analytics. If you find a mistake, <a href="https://github.com/hirawat-ll/open-ring/issues">open an issue</a> and we will correct it.</p>
+  <p class="note">Updated <time datetime="2026-12-22">22 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+</article>
+</main>
+<!--footer-->
+</body>
+</html>

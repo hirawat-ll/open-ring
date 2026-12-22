@@ -79,6 +79,8 @@ Raw isn't always right, either. Optical sensors do misread, for example by count
 | [Adding another ring](docs/ADDING_A_RING.md) | Other models, and how to test and support yours |
 | [Accounts](docs/ACCOUNTS.md) | What is stored, how it is encrypted, and how to host it |
 | [Findings about the aaboRing app](docs/COMPANY_APP.md) | Changed readings, erased history, analytics |
+| [Search and AI answers](docs/SEO.md) | How people should find the site, and what is done |
+| [Search Console server](tools/search-console/README.md) | Lets an AI assistant read the site's search data |
 | [Logo and artwork](brand/README.md) | Which file to use where, and how to rebuild them |
 | [Contributing](CONTRIBUTING.md) | Setup and rules, including removing personal data |
 | [AGENTS.md](AGENTS.md) | Instructions for AI coding agents |

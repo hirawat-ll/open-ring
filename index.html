@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="description" content="Read your smart ring over Bluetooth, in your browser. Works with aaboRing. boAt and Ultrahuman rings are coming soon. Free, open source, no account needed.">
-<title>open-ring: see what your smart ring actually recorded</title>
+<meta name="description" content="See the raw heart rate, HRV, oxygen and temperature your aaboRing recorded, and export them as CSV or JSON. Free, open source, no account needed.">
+<title>open-ring: read your aaboRing smart ring in the browser</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -18,7 +18,7 @@
   <picture><source media="(max-width: 700px)" srcset="/src/images/hero-tall.webp"><img src="/src/images/hero.webp" alt="A plain silver smart ring standing on sand-coloured paper, with green sensor lights glowing inside" width="2000" height="1125" fetchpriority="high"></picture>
   <header class="bar wrap">
     <a class="home" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="metal" fill-rule="evenodd" d="M12.93 10.15L25.52 4.02A22 28 -26 0 1 50.07 54.35L37.48 60.48A22 28 -26 0 1 12.93 10.15ZM14.91 14.20A17.5 23.5 -26 0 0 35.51 56.44A17.5 23.5 -26 0 0 14.91 14.20Z"/><path class="lit" d="M20.72 15.33A15 21 -26 1 0 38.19 51.16A17.5 23.5 -26 0 1 20.72 15.33Z"/></svg>open-ring</a>
-    <nav aria-label="Main"><a href="#knows">What it reads</a><a href="#rings">Rings</a><a href="#start">How it works</a><a href="https://github.com/hirawat-ll/open-ring">Source code</a></nav>
+    <nav aria-label="Main"><a href="#knows">What it reads</a><a href="#rings">Rings</a><a href="#start">How it works</a><a href="/guides/">Guides</a><a href="https://github.com/hirawat-ll/open-ring">Source code</a></nav>
     <a class="button main" href="./app/">Open the app</a>
   </header>
   <div class="wrap hero-words">
@@ -59,7 +59,7 @@
       <li><img src="/src/images/boat.webp" alt="" loading="lazy" width="900" height="1180"><p class="state">Coming soon</p><div><h3>boAt</h3></div></li>
       <li><img src="/src/images/ultrahuman.webp" alt="" loading="lazy" width="900" height="1180"><p class="state">Coming soon</p><div><h3>Ultrahuman</h3></div></li>
     </ul>
-    <p class="other"><a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/ADDING_A_RING.md">Wear something else? Help add your ring</a><span>These pictures are illustrations, not the makers' products.</span></p>
+    <p class="other"><a href="/rings/">Wear something else? See which rings may work</a><span>These pictures are illustrations, not the makers' products.</span></p>
   </section>
 
   <section class="wrap compare" aria-labelledby="compare-title">
@@ -67,7 +67,7 @@
       <h2 id="compare-title">The low reading is the one that matters</h2>
       <p class="lede">The code of the aaboRing app replaces any oxygen reading from 70% to 94% with a random number from 95 to 98 before storing it. open-ring shows the number the ring sent, and circles each one the app would change.</p>
       <p class="note">We found this by reading the code of the Android app, version 3.0.50. We have not compared the two apps' screens. Ring sensors can also misread, so raw does not always mean right.</p>
-      <a class="button quiet" href="https://github.com/hirawat-ll/open-ring/blob/main/docs/COMPANY_APP.md">How we know</a>
+      <a class="button quiet" href="/guides/aaboring-app-readings/">What it changes, and how we know</a>
     </div>
     <div class="versus night breath">
       <figure><figcaption>What the ring sent</figcaption><div id="sent"></div></figure>
@@ -91,11 +91,24 @@
       </div>
     </div>
   </section>
+
+  <section class="wrap questions" aria-labelledby="questions-title">
+    <h2 id="questions-title">Common questions</h2>
+    <div>
+      <div><h3>Can I export my aaboRing data?</h3><p>Yes, as CSV or JSON. You get what is still stored on the ring, so copy it before the official app syncs. <a href="/guides/export-aaboring-data/">How to export it</a></p></div>
+      <div><h3>Why won't my ring connect?</h3><p>Usually because a phone already has it. The ring accepts one connection at a time. <a href="/guides/aaboring-not-connecting/">Seven things to check</a></p></div>
+      <div><h3>Can I use a smart ring without its app?</h3><p>Some of them. It depends on whether someone has worked out how the ring talks. <a href="/guides/smart-ring-without-app/">Options by ring</a></p></div>
+      <div><h3>Does it work on iPhone?</h3><p>No. Browsers on iPhone can't use Bluetooth from a web page. Use a computer or an Android phone.</p></div>
+      <div><h3>Is it free?</h3><p>Yes. There is no subscription, and the code is open source under the MIT licence.</p></div>
+      <div><h3>Who can see my readings?</h3><p>Only you. They stay in your browser unless you choose to store an encrypted copy. <a href="/privacy/">Where readings go</a></p></div>
+    </div>
+  </section>
 </main>
 <footer class="close night">
   <img src="/src/images/night.webp" alt="" loading="lazy" width="2000" height="1000">
   <div class="wrap">
     <div><h2>Go and read your ring</h2><div class="actions"><a class="button main" href="./app/">Open the app</a><a class="button quiet" href="https://github.com/hirawat-ll/open-ring">Read the source</a></div></div>
+    <nav aria-label="Footer"><a href="/rings/">Supported rings</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a></nav>
     <p class="fine">Not a medical device. Don't use it to diagnose or treat anything. Unofficial project, not connected with aabo, boAt or Ultrahuman. Their names belong to their owners.</p>
   </div>
 </footer>

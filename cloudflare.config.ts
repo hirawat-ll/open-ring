@@ -7,7 +7,8 @@ export default defineConfig({
     name: 'open-ring',
     entrypoint,
     compatibilityDate: '2026-12-17',
-    assets: { runWorkerFirst: ['/api/*'] },
+    // Unknown addresses get public/404.html, with a 404 status.
+    assets: { runWorkerFirst: ['/api/*'], notFoundHandling: '404-page' },
     env: {
       // The scripts in package.json name this database too: cf takes its ID, not its name.
       DB: bindings.d1({ name: 'open-ring', id: '365e3354-ab79-4780-a4fa-ced3a21f1420' }),

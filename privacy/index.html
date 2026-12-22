@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" class="sand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Readings stay in your browser. An optional account stores a copy that is encrypted before it leaves. No analytics, no ads, no outside services.">
+<title>Where your smart ring readings go: open-ring privacy</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f1e8">
+<link rel="stylesheet" href="/src/guide.css">
+</head>
+<body class="reading">
+<!--header-->
+<main class="wrap">
+<article>
+  <p class="crumbs"><a href="/">Home</a></p>
+  <h1>Where your readings go</h1>
+  <p class="lede">They stay in your browser. Nothing is sent anywhere unless you create an account. If you do, your browser encrypts the readings first, and we can't read them.</p>
+<h2>Without an account</h2>
+  <p>Readings go from the ring to your browser and are stored there. <strong>Delete saved readings</strong> removes them. There are no analytics, ads or outside fonts, and the page's security policy blocks requests to every other site.</p>
+  <h2>With an account</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="What the server can see"><table>
+    <thead><tr><th scope="col">Stored</th><th scope="col">Can the server read it?</th></tr></thead>
+    <tbody>
+      <tr><td>Username, and when you joined</td><td>Yes</td></tr>
+      <tr><td>When and how much you upload</td><td>Partly</td></tr>
+      <tr><td>Readings, ring address and model</td><td>No, encrypted</td></tr>
+      <tr><td>Password</td><td>No, it never leaves your browser</td></tr>
+    </tbody>
+  </table></div>
+  <p>Nobody can reset the password. If you lose it, the stored copy is lost. <strong>Delete account</strong> removes the copy from the server. Database backups can keep it for up to 7 days, still encrypted.</p>
+  <h2>What this can't protect you from</h2>
+  <p>Encryption protects your readings if the database leaks. It can't protect you from whoever runs the site, because they could change the page's code. If that matters to you, don't use an account, or <a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/ACCOUNTS.md">host your own copy</a>.</p>
+  <h2>Who else is involved</h2>
+  <p>Cloudflare runs the server and handles your IP address, as it does for any site it hosts. We use the address to limit sign-in attempts and don't store it. We don't log visits. If you find this site through Google, Google tells us the search words and page as totals, never who you are.</p>
+  <p class="note">Updated <time datetime="2026-12-22">22 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+</article>
+</main>
+<!--footer-->
+</body>
+</html>

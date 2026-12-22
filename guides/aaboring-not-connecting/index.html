@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" class="sand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="An aaboRing accepts one Bluetooth connection at a time, so a phone that holds it hides it from everything else. Seven checks, in order.">
+<title>aaboRing not connecting or showing up? What to check</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f1e8">
+<link rel="stylesheet" href="/src/guide.css">
+</head>
+<body class="reading">
+<!--header-->
+<main class="wrap">
+<article>
+  <p class="crumbs"><a href="/">Home</a> / <a href="/guides/">Guides</a></p>
+  <h1>aaboRing not connecting or not showing up?</h1>
+  <p class="lede">The usual cause is that another device already has it. The ring accepts one Bluetooth connection at a time. While your phone is connected, nothing else can see the ring.</p>
+<p>These checks come from testing one ring, an aaboRing Plus (SR09, firmware 1.4.4). The first four apply to any app. The rest are about open-ring.</p>
+  <h2>With any app</h2>
+  <ol>
+    <li><strong>Free the ring.</strong> Close the aaboRing app on every phone and tablet that has used it. If that isn't enough, turn off Bluetooth on those devices.</li>
+    <li><strong>Bring it close.</strong> Range is short. In our test, a ring with a weak signal showed up in the list but would not connect. Put it right next to the device.</li>
+    <li><strong>Charge it.</strong> Put it in its case for a few minutes, then try again.</li>
+    <li><strong>Don't look for it in Bluetooth settings.</strong> The SR09 connects without pairing. Connect from inside the app.</li>
+  </ol>
+  <h2>With open-ring</h2>
+  <ol start="5">
+    <li><strong>Use Chrome or Edge</strong> on a computer or an Android phone. Safari, Firefox and all iPhone browsers lack Web Bluetooth, so no ring will ever appear there.</li>
+    <li><strong>Allow Bluetooth for the browser.</strong> On a Mac, look in System Settings, under Privacy &amp; Security, then Bluetooth.</li>
+    <li><strong>Look for the right name.</strong> An SR09 shows as <code>SR09_</code> and four characters. If your ring has another name, choose <strong>My ring isn't listed</strong> at the bottom of the app.</li>
+  </ol>
+  <p class="notice"><strong>Not proven yet.</strong> We have read a real ring with this code, but through a small Bluetooth bridge on a computer. Connecting straight from Chrome or Edge has not been confirmed. If you try it, <a href="https://github.com/hirawat-ll/open-ring/issues">tell us what happened</a>.</p>
+  <h2>It connects, but there is no history</h2>
+  <p>Going by its code, the aaboRing app erases the ring's history after it syncs. Wear the ring for a while, then copy again before opening the official app.</p>
+  <h2>Never do this</h2>
+  <p>Don't use a Bluetooth scanner to write to the ring, above all to the service <code>FEF5</code>. It is for firmware updates, and a bad write could leave the ring unusable.</p>
+  <h2>Read next</h2>
+  <ul><li><a href="/rings/">Which rings work with open-ring</a></li><li><a href="/guides/export-aaboring-data/">Export aaboRing data to CSV or JSON</a></li></ul>
+  <p class="note">Updated <time datetime="2026-12-22">22 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+</article>
+</main>
+<!--footer-->
+</body>
+</html>

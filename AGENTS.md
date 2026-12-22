@@ -29,7 +29,9 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `src/vault.ts` | Key derivation and encryption. Changing it locks people out of stored readings. |
 | `cloudflare.config.ts` | Worker settings. Cloudflare commands use the `cf` CLI, not Wrangler. |
 | `worker/index.ts`, `worker/migrations/` | The `/api/` Worker and its D1 tables. Never edit a published migration. |
-| `index.html`, `src/landing.ts`, `src/landing.css` | The landing page, at `/`. Shows only sample data. Update its list of rings when support changes. |
+| `index.html`, `src/landing.ts`, `src/landing.css` | The landing page, at `/`. Shows only sample data. Update its list of rings when support changes, and `rings/index.html`. |
+| `rings/`, `guides/`, `privacy/`, `src/guide.css`, `src/frame.ts` | Reading pages, without script, and the header and footer they share |
+| `src/site.ts` | The site's address, its list of pages, and what search engines are told. A new page needs an entry here. |
 | `app/index.html`, `src/main.ts`, `src/style.css` | The app, at `/app/` |
 | `src/charts.ts`, `src/base.css` | The dial, the charts, colours and buttons, shared by both pages. The app is always dark and the landing page always light. Each measure has one of three colours: heart, breath or body. |
 | `src/trends.ts` | One summary per day, and the trends charts. Values are readings the ring sent, not averages. |
@@ -38,6 +40,8 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `docs/PROTOCOL.md` | The NexRing message format. Update it with any protocol change. |
 | `docs/ADDING_A_RING.md` | Other models and how to support them |
 | `docs/ACCOUNTS.md` | What accounts store, how, and how to publish |
+| `docs/SEO.md` | Plan for search and AI answers |
+| `tools/search-console/` | MCP server that reads Google Search Console. Not part of the site. |
 | `docs/HARDWARE.md`, `docs/COMPANY_APP.md` | Background facts and their sources |
 | `brand/`, `public/`, `scripts/brand.mjs` | Logo, favicons, posters and GIFs. Edit the script, then run `npm run brand`. |
 | `src/images/`, `scripts/render-ring.mjs` | The landing page's ring pictures, drawn by code. Edit the script, then run `npm run render`. They are illustrations, so never present them as a maker's product. |
@@ -55,6 +59,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 
 ## Easy to get wrong
 
+- The guides repeat facts from `docs/`. When one changes, change both, and `updated` in `src/site.ts`.
 - A ring's `id` is saved with every reading. Never change one.
 - NexRing numbers are little-endian, but the address in the `87` reply is reversed.
 - One notification can hold several 20-byte frames. `Session` splits them with the ring's codec.
