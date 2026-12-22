@@ -1,4 +1,9 @@
-# Open Ring
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/banner-dark.png">
+  <img src="brand/banner.png" alt="open-ring. See what your ring actually recorded." width="100%">
+</picture>
+
+# open-ring
 
 Read your aaboRing over Bluetooth, in your browser. No account, no cloud, no app install.
 
@@ -8,6 +13,10 @@ Read your aaboRing over Bluetooth, in your browser. No account, no cloud, no app
 - Keeps everything in your browser, with CSV and JSON export
 
 Unofficial, and not connected with aabo. Not a medical device.
+
+![The app showing a day as a ring, then charts of heart rate, variability and oxygen](brand/demo.gif)
+
+*The demo uses the app's built-in sample data, which is made up.*
 
 ## Run it
 
@@ -35,19 +44,19 @@ Tested on one ring: model SR09, firmware 1.4.4.
 | Connecting from Chrome or Edge | Not yet confirmed. The ring tests ran the same code through a small Bluetooth bridge, before the latest fixes. |
 | Sleep stages, workouts, clock setting | Not built |
 
-Newer aabo rings use the same basic messages, but nobody has tried them. See [Adding another ring](docs/ADDING_A_RING.md).
+Newer aabo rings use the same basic messages, but nobody has tried them. Each ring is one small definition, so support is easy to add: see [Adding another ring](docs/ADDING_A_RING.md).
 
 ## It only reads
 
-The ring also accepts commands to restart, reset and erase it. This project contains none of them, and `encode()` rejects anything off its short list. Copying history leaves it on the ring, so aaboRing can still sync. aaboRing does erase the ring's history after it syncs, so copy first if you use both.
+The ring also accepts commands to restart, reset and erase it. This project contains none of them, and a guard blocks any message that isn't on the ring's read-only list. Copying history leaves it on the ring, so aaboRing can still sync. Going by its code, aaboRing erases the ring's history after it syncs, so copy first if you use both.
 
-The built page's security policy stops its scripts from sending data anywhere. It only loads its own files.
+The app has no upload code. As a second barrier, the built page's security policy blocks background requests and form posts, and lets it load only its own files.
 
 ## Why values can differ from aaboRing
 
-The Bluetooth library inside aaboRing 3.0.50 changes some history values before storing them. For example, oxygen from 70% to 94% becomes a random number from 95 to 98. We found this by reading the app's code, and have not compared the two apps' screens. See [Findings about the aaboRing app](docs/COMPANY_APP.md), which also covers where the app sends personal data.
+The Bluetooth library inside aaboRing 3.0.50 changes some history values before storing them. For example, oxygen from 70% to 94% becomes a random number from 95 to 98. We found this by reading the app's code, and have not compared the two apps' screens. See [Findings about the aaboRing app](docs/COMPANY_APP.md), which also covers where its code sends personal data.
 
-Open Ring makes two interpretations of its own. Oxygen values outside 70 to 100 are shown as no reading, because the ring uses them that way. Step totals in older record types are scaled by 2/3, as the library does. The exports include each original message in the `raw` column.
+open-ring makes two interpretations of its own. Oxygen values outside 70 to 100 are shown as no reading, because the ring uses them that way. Step totals in older record types are scaled by 2/3, as the library does. The exports include each original message in the `raw` column.
 
 Raw isn't always right, either. Optical sensors do misread, for example by counting each beat twice. That may be why the library lowers high resting heart rates.
 
@@ -59,6 +68,7 @@ Raw isn't always right, either. Optical sensors do misread, for example by count
 | [Bluetooth protocol](docs/PROTOCOL.md) | Every message this project uses |
 | [Adding another ring](docs/ADDING_A_RING.md) | Other models, and how to test and support yours |
 | [Findings about the aaboRing app](docs/COMPANY_APP.md) | Changed readings, erased history, analytics |
+| [Logo and artwork](brand/README.md) | Which file to use where, and how to rebuild them |
 | [Contributing](CONTRIBUTING.md) | Setup and rules, including removing personal data |
 | [AGENTS.md](AGENTS.md) | Instructions for AI coding agents |
 
@@ -68,6 +78,6 @@ Reports from other models and firmware versions help most. **Bluetooth messages 
 
 ## Licence
 
-[MIT](LICENSE). You can use, change and share this freely if you keep the licence notice. It comes with no warranty.
+[MIT](LICENSE). You can use, change and share this freely if you keep the licence notice. It comes with no warranty. The typeface, Familjen Grotesk, has its own licence, the SIL Open Font License, which is included in the built site.
 
 aabo and aaboRing are names of their owner, used here only to say which ring this works with.

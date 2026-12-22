@@ -97,4 +97,4 @@ Found in the bytecode of aaboRing 3.0.50, in the library that parses these recor
 | A sleep period other than a nap has no oxygen reading | A random number from 95 to 99, kept if the same period is worked out again |
 | A sleep period other than a nap has no breathing rate | Average heart rate divided by 4 |
 
-Open Ring applies none of these. It marks the records that the first five would affect.
+open-ring applies none of these. It marks the records that the first five would affect.

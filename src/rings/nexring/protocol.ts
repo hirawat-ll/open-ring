@@ -1,4 +1,7 @@
 /** Wire format for NexRing-family rings (aaboRing SR09). See docs/PROTOCOL.md. */
+import { bit, littleEndian as le, toHex } from '../../core/bytes';
+import type { Codec } from '../../core/session';
+import type { Battery, DeviceInfo, HistoryRecord, Measurement } from '../types';
 
 export const SERVICE = 0x1822;
 export const CHARACTERISTIC = 0x66fe;
@@ -57,6 +60,14 @@ export function isValid(frame: Uint8Array): boolean {
   return frame.length === FRAME_LENGTH && frame[0] === HEADER && frame[FRAME_LENGTH - 1] === checksum(frame);
 }
 
+/** The only messages ever sent, byte for byte. Even an allowed command is refused with other data. */
+const ALLOWED = new Set([
+  encode(Command.Measure, [1, 1]), encode(Command.Measure, [0, 1]), encode(Command.Temperature), encode(Command.HistoryRange, [1]),
+  encode(Command.History, [1]), encode(Command.DeviceInfo), encode(Command.SerialNumber), encode(Command.Battery),
+].map(toHex));
+/** The last check before a frame reaches the ring. */
+export const isReadOnly = (frame: Uint8Array): boolean => ALLOWED.has(toHex(frame));
+
 /** One notification can carry several 20-byte frames. A trailing partial frame is dropped. */
 export function split(value: Uint8Array): Uint8Array[] {
   const frames: Uint8Array[] = [];
@@ -64,16 +75,6 @@ export function split(value: Uint8Array): Uint8Array[] {
   return frames;
 }
 
-export function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
-}
-
-const le = (f: Uint8Array, at: number, size: number): number => {
-  let v = 0;
-  for (let i = size - 1; i >= 0; i--) v = v * 256 + f[at + i]!;
-  return v;
-};
-const bit = (byte: number, n: number): boolean => ((byte >> n) & 1) === 1;
 const known = (v: number): number | null => (v === 0 || v === 0xff ? null : v);
 /** The ring uses values outside this range to say it has no oxygen reading. */
 const spo2 = (v: number): number | null => (v < 70 || v > 100 ? null : v);
@@ -95,14 +96,8 @@ export function parseAck(f: Uint8Array): Ack {
   return { command: f[2]!, error: a === 1 && b > 0 ? a + b + 1 : a };
 }
 
-export interface DeviceInfo {
-  color: string | null;
-  size: number;
-  address: string;
-  firmware: string;
-}
 const COLORS = ['Black', 'Silver', 'Gold', 'Rose gold', 'Gold and silver', 'Purple and silver', 'Rose gold and silver'];
-export function parseDeviceInfo(f: Uint8Array): DeviceInfo {
+export function parseDeviceInfo(f: Uint8Array): DeviceInfo & { address: string } {
   return {
     color: COLORS[f[2]!] ?? (f[2] === 10 ? 'Dark grey' : null),
     size: f[3]!,
@@ -115,11 +110,6 @@ export function parseSerialNumber(f: Uint8Array): string {
   return toHex(f.slice(2, 10)).replaceAll(' ', '').replace(/^0+/, '');
 }
 
-export interface Battery {
-  percent: number | null;
-  charging: boolean;
-  millivolts: number | null;
-}
 export function parseBattery(f: Uint8Array): Battery {
   const charging = f[4] === 1;
   // Older firmware sends only a voltage in bytes 2-3 and leaves the percentage to the app.
@@ -141,14 +131,7 @@ export function parseTemperature(f: Uint8Array): number | null {
   return celsius(f[2]!);
 }
 
-export interface Measurement {
-  done: boolean;
-  heartRate: number | null;
-  spo2: number | null;
-  hrv: number | null;
-  motion: number;
-}
-export function parseMeasurement(f: Uint8Array): Measurement {
+export function parseMeasurement(f: Uint8Array): Measurement & { motion: number } {
   return {
     done: f[6] === 2,
     heartRate: known(f[3]!),
@@ -158,36 +141,13 @@ export function parseMeasurement(f: Uint8Array): Measurement {
   };
 }
 
-export interface HistoryRecord {
-  /** Which readings the ring packed into this record. */
-  kind: 'hrv' | 'oxygen' | 'beats';
-  id: number;
-  /** Unix time in milliseconds. */
-  time: number;
-  worn: boolean;
-  charging: boolean;
-  workout: boolean;
-  motion: number;
-  /** Beats per minute exactly as the ring sent it. */
-  heartRate: number | null;
-  spo2: number | null;
-  /** Milliseconds. Only set when the ring computed it itself. */
-  hrv: number | null;
-  /** Breaths per minute. */
-  respiration: number | null;
-  /** Single-beat rates the ring sends when it has no HRV value. */
-  beats: number[];
-  temperature: number | null;
-  /** Running total since the ring last reset its counter. */
-  steps: number;
-  battery: number | null;
-  raw: string;
-}
+/** Which readings the ring packed into a history record. */
+export type Kind = 'hrv' | 'oxygen' | 'beats';
 
 export const isHistory = (type: number): boolean =>
   type === Reply.HistoryA || type === Reply.HistoryB || type === Reply.HistoryC;
 
-export function parseHistory(f: Uint8Array): HistoryRecord {
+export function parseHistory(f: Uint8Array): HistoryRecord & { kind: Kind; steps: number } {
   const type = f[1]!;
   const flags = f[6]!;
   const hasWorkoutBit = type !== Reply.HistoryA;
@@ -196,7 +156,7 @@ export function parseHistory(f: Uint8Array): HistoryRecord {
   let hrv: number | null = null;
   let respiration: number | null = null;
   let oxygen: number | null = null;
-  let kind: HistoryRecord['kind'] = 'beats';
+  let kind: Kind = 'beats';
 
   if (bit(flags, 5)) {
     kind = 'oxygen';
@@ -234,23 +194,12 @@ export function parseHistory(f: Uint8Array): HistoryRecord {
   };
 }
 
-export type VendorChange = { field: 'heartRate' | 'spo2' | 'worn'; becomes: string };
-
-/**
- * What the library inside aaboRing 3.0.50 does to this record before the app stores it.
- * We never apply these rules; they only explain why two apps can disagree.
- */
-export function vendorChanges(r: HistoryRecord): VendorChange[] {
-  const changes: VendorChange[] = [];
-  let hr = r.heartRate ?? 0;
-  if (hr >= 111 && r.motion <= 59 && !r.workout) {
-    hr = Math.trunc(hr / (hr >= 190 ? 2.3 : hr >= 170 ? 2.2 : hr >= 150 ? 1.9 : hr >= 131 ? 1.7 : hr >= 121 ? 1.5 : 1.4));
-    changes.push({ field: 'heartRate', becomes: String(hr) });
-  }
-  const dropsWorn = r.worn && r.kind !== 'hrv' && r.beats.length === (r.kind === 'oxygen' ? 2 : 3) && r.beats.every((b) => b >= 190);
-  if (dropsWorn) changes.push({ field: 'worn', becomes: 'not worn' });
-  if (r.workout && hr < 80) changes.push({ field: 'heartRate', becomes: 'a random value from 80 to 90' });
-  else if (r.worn && !dropsWorn && !r.charging && hr > 0 && hr < 50) changes.push({ field: 'heartRate', becomes: '50' });
-  if (r.spo2 !== null && r.spo2 <= 94) changes.push({ field: 'spo2', becomes: 'a random value from 95 to 98' });
-  return changes;
-}
+export const codec: Codec = {
+  split,
+  isValid,
+  acknowledges(frame, request) {
+    if (frame[1] !== Reply.Ack) return null;
+    const ack = parseAck(frame);
+    return ack.command === request[1] ? ack.error : 0;
+  },
+};

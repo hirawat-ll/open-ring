@@ -1,4 +1,4 @@
-import type { HistoryRecord } from './protocol';
+import type { HistoryRecord } from './rings/types';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const startOfDay = (t: number): number => new Date(t).setHours(0, 0, 0, 0);

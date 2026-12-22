@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import * as p from '../src/protocol';
-import { frame } from './fake-ring';
+import { toHex } from '../../../src/core/bytes';
+import { aaboRing } from '../../../src/rings/nexring/official-app';
+import * as p from '../../../src/rings/nexring/protocol';
+import type { HistoryRecord } from '../../../src/rings/types';
+import { frame } from './frame';
 
 // Layouts captured from an SR09 on firmware 1.4.4. Address, serial number, time and health values are made up.
 const INFO = frame('fe 87 00 0a 66 55 44 33 22 11 01 04 04 00 01 01 01 01 00');
@@ -12,9 +15,9 @@ const RUNNING = frame('fe 83 19 00 00 00 01 51 00 00 ff');
 
 describe('frames', () => {
   it('matches bytes the real ring accepted', () => {
-    expect(p.toHex(p.encode(p.Command.DeviceInfo))).toBe('fe 0f' + ' 00'.repeat(17) + ' f1');
-    expect(p.toHex(p.encode(p.Command.History, [1]))).toBe('fe 0d 01' + ' 00'.repeat(16) + ' f2');
-    expect(p.toHex(p.encode(p.Command.Measure, [1, 1]))).toBe('fe 05 01 01' + ' 00'.repeat(15) + ' fb');
+    expect(toHex(p.encode(p.Command.DeviceInfo))).toBe('fe 0f' + ' 00'.repeat(17) + ' f1');
+    expect(toHex(p.encode(p.Command.History, [1]))).toBe('fe 0d 01' + ' 00'.repeat(16) + ' f2');
+    expect(toHex(p.encode(p.Command.Measure, [1, 1]))).toBe('fe 05 01 01' + ' 00'.repeat(15) + ' fb');
   });
   it('keeps the checksum the real ring sent', () => {
     expect(BATTERY[19]).toBe(0x6f);
@@ -29,6 +32,10 @@ describe('frames', () => {
   });
   it('splits joined frames and drops a partial tail', () => {
     expect(p.split(new Uint8Array([...INFO, ...DONE, 1, 2]))).toEqual([INFO, DONE]);
+  });
+  it('allows only the exact documented messages', () => {
+    for (const ok of ['05 01 01', '05 00 01', '07', '0c 01', '0d 01', '0f', '10', '11']) expect(p.isReadOnly(frame(`fe ${ok}`))).toBe(true);
+    for (const no of ['0d 00', '0d 02', '05 02 07', '0c ff', '11 01 02', '0e', '0a']) expect(p.isReadOnly(frame(`fe ${no}`))).toBe(false);
   });
   it('cannot build any command outside the read-only list', () => {
     const allowed = new Set<number>(Object.values(p.Command));
@@ -72,7 +79,7 @@ describe('history', () => {
   it('keeps a high heart rate as sent', () => {
     const r = p.parseHistory(frame('fe 92 00 00 00 60 40 82 05 01 00 00 50 e0 20 0e 7d'));
     expect(r.heartRate).toBe(130);
-    expect(p.vendorChanges(r)).toEqual([{ field: 'heartRate', becomes: '86' }]);
+    expect(aaboRing.changes(r)).toEqual([{ field: 'heartRate', becomes: '86' }]);
   });
   it('treats 0 and 255 as missing', () => {
     const r = p.parseHistory(frame('fe 92 00 00 00 60 40 ff 00 01 00 00 50 ff 00 ff ff'));
@@ -84,7 +91,7 @@ describe('history', () => {
   });
   it('explains vendor changes', () => {
     const base = p.parseHistory(HISTORY);
-    const of = (o: Partial<p.HistoryRecord>) => p.vendorChanges({ ...base, ...o }).map((c) => c.becomes);
+    const of = (o: Partial<HistoryRecord>) => aaboRing.changes({ ...base, ...o }).map((c) => c.becomes);
     expect(of({})).toEqual([]);
     expect(of({ heartRate: 130, motion: 60 })).toEqual([]);
     expect(of({ heartRate: 180, motion: 0 })).toEqual(['81']);

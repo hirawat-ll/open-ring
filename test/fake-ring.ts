@@ -1,23 +1,14 @@
-import type { Transport } from '../src/client';
-import { checksum } from '../src/protocol';
+import type { Transport } from '../src/core/transport';
 
-/** Builds a frame from the start of its bytes; fills the rest and the checksum. */
-export function frame(hex: string): Uint8Array {
-  const f = new Uint8Array(20);
-  f.set(hex.trim().split(/\s+/).map((h) => parseInt(h, 16)));
-  f[19] = checksum(f);
-  return f;
-}
-
-/** A scripted ring. `replies` maps a command byte to the frames it answers with. */
+/** A scripted ring. `replies` maps a command to the frames it answers with. `command` finds it in a message: byte 1 unless you say otherwise. */
 export class FakeRing implements Transport {
   sent: Uint8Array[] = [];
   private data: (v: Uint8Array) => void = () => {};
   private closed: () => void = () => {};
-  constructor(public replies: Record<number, (f: Uint8Array) => Uint8Array[]> = {}) {}
+  constructor(public replies: Record<number, (f: Uint8Array) => Uint8Array[]> = {}, private command = (f: Uint8Array) => f[1]!) {}
   async write(f: Uint8Array): Promise<void> {
     this.sent.push(f);
-    const out = this.replies[f[1]!]?.(f) ?? [];
+    const out = this.replies[this.command(f)]?.(f) ?? [];
     queueMicrotask(() => out.forEach((r) => this.data(r)));
   }
   push(v: Uint8Array): void { this.data(v); }

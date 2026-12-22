@@ -18,13 +18,13 @@ npm test
 npm run build
 ```
 
-You can work on most of the app without a ring: the page has sample data, and the tests use a simulated ring in [`test/fake-ring.ts`](test/fake-ring.ts).
+You can work on most of the app without a ring: the page has sample data, and the tests use a simulated link in [`test/fake-ring.ts`](test/fake-ring.ts).
 
 ## Keep it read-only
 
 The ring accepts commands that erase its history, reset it, or change its serial number. None of them belong in this project.
 
-- `Command` in [`src/protocol.ts`](src/protocol.ts) lists every command the app can send. Add to it only if you can show that the command just reads.
+- Each ring's definition has an `isReadOnly()` check, and [`guard()`](src/core/transport.ts) blocks every message that fails it. Allow a command only if you can show that it just reads.
 - Never write to the `FEF5` firmware update service.
 - Don't add the vendor's login exchange or its keys.
 
@@ -60,4 +60,4 @@ In the docs, mark protocol facts **Seen** (observed on a ring, with model and fi
 
 ## Licence
 
-Open Ring uses the [MIT License](LICENSE). By contributing, you agree that your work is released under it, and you confirm that you have the right to share it. There is nothing to sign.
+open-ring uses the [MIT License](LICENSE). By contributing, you agree that your work is released under it, and you confirm that you have the right to share it. There is nothing to sign.

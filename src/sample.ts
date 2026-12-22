@@ -1,4 +1,4 @@
-import type { HistoryRecord } from './protocol';
+import type { HistoryRecord } from './rings/types';
 
 /** Invented data for trying the app without a ring. The page labels it as sample data. */
 export function sampleDay(now = Date.now()): HistoryRecord[] {

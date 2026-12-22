@@ -1,14 +1,14 @@
 :root {
   color-scheme: light;
   --page: #e3e8eb; --panel: #ffffff; --ink: #14212b; --soft: #4d5c67; --line: #cbd3d8;
-  --metal: #98a6af; --band: #cdd6db; --signal: #007513; --charge: #1c62b8; --button: #14212b; --button-ink: #ffffff;
+  --metal: #98a6af; --mark: #14212b; --band: #cdd6db; --signal: #007513; --charge: #1c62b8; --button: #14212b; --button-ink: #ffffff;
   font-family: 'Familjen Grotesk Variable', system-ui, sans-serif; font-size: 17px; line-height: 1.5;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --page: #1b262e; --panel: #131c23; --ink: #eaf0f3; --soft: #a5b3bc; --line: #35444f;
-    --metal: #6b7d89; --band: #33434e; --signal: #0aac23; --charge: #4a98ea; --button: #eaf0f3; --button-ink: #14212b;
+    --metal: #6b7d89; --mark: #98a6af; --band: #33434e; --signal: #0aac23; --charge: #4a98ea; --button: #eaf0f3; --button-ink: #14212b;
   }
 }
 * { box-sizing: border-box; }
@@ -16,7 +16,8 @@
 body { margin: 0; background: var(--page); color: var(--ink); }
 .bar, main, footer { max-width: 1060px; margin-inline: auto; padding-inline: 24px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 20px; }
-h1 { font-size: 1.3rem; font-weight: 700; margin: 0; }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 1.4rem; font-weight: 700; margin: 0; }
+.mark { width: 38px; } .mark .metal { fill: var(--mark); } .mark .lit { fill: var(--signal); }
 h2 { font-size: 1.5rem; font-weight: 600; margin: 0; line-height: 1.2; }
 h3 { font-size: 1.05rem; font-weight: 600; margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }

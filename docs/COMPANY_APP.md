@@ -18,9 +18,9 @@ What we can't say:
 
 ## The ring's history is erased after syncing
 
-After it copies the history, the app tells the ring to erase it. The copy left on your phone holds the changed values, so the original readings are gone. **Copy with Open Ring first** if you use both.
+After it copies the history, the app tells the ring to erase it. The copy left on your phone holds the changed values, so the original readings are gone. **Copy with open-ring first** if you use both.
 
-## Personal data goes to analytics companies
+## The code sends personal data to analytics companies
 
 The app starts three outside services when it opens: Sentry (error reports), AppMetrica (usage analytics, from Yandex) and Bugfender (remote logs). In the startup code we read, nothing waits for consent.
 
@@ -34,9 +34,9 @@ Sleep records are also uploaded to aabo's own servers. That is normal for an app
 
 The app keeps its own log files on the phone for five days, and some lines include health data. The app has a feature to share these files, so check them before sending one to anyone.
 
-## What Open Ring does instead
+## What open-ring does instead
 
-- It needs no account, and the built page's security policy blocks its scripts from sending data anywhere.
+- It needs no account and has no upload code. The built page's security policy also blocks background requests.
 - It shows what the ring sent, keeps the original bytes in exports, and marks records the official library would change.
 - It never erases the ring.
 
