@@ -77,7 +77,7 @@ export async function login(clientFile: string): Promise<void> {
   console.log(`Open this address and sign in with the Google account that owns the Search Console property:\n\n${address}\n`);
   try {
     const code = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Nobody signed in within 5 minutes.')), 300_000);
+      const timer = setTimeout(() => reject(new Error('Nobody signed in within 15 minutes.')), 900_000);
       server.on('request', (request, response) => {
         const sent = new URL(request.url ?? '/', redirect_uri).searchParams;
         if (sent.get('state') !== state) { response.writeHead(404).end(); return; }

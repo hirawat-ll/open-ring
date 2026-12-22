@@ -18,13 +18,7 @@ You need a [Search Console](https://search.google.com/search-console) property f
 1. In [Google Cloud](https://console.cloud.google.com/), create a project and turn on the **Google Search Console API**.
 2. Choose one way to sign in.
 
-**A service account** suits most people:
-
-1. Under IAM & Admin, then Service Accounts, create one. It needs no roles.
-2. Under Keys, add a JSON key and move the file to `~/.config/open-ring/search-console.json`.
-3. In Search Console, under Settings, then Users and permissions, add the service account's email as a **Restricted** user.
-
-**Your own Google account**, if your organisation blocks service account keys:
+**Your own Google account** is the way that works today:
 
 1. Under Google Auth Platform, set up the consent screen. Choose **Internal** if you have Google Workspace. An **External** app in testing signs you out every 7 days.
 2. Create an OAuth client of type **Desktop app** and download its JSON file.
@@ -32,6 +26,12 @@ You need a [Search Console](https://search.google.com/search-console) property f
    ```bash
    node tools/search-console/server.ts login path/to/client.json
    ```
+
+**A service account** suits a shared or unattended setup, but Search Console may refuse new ones. In December 2026 step 3 failed for us with "Failed to add user: email not found", which [others report too](https://support.google.com/webmasters/thread/440146857/failed-to-add-user-email-not-found-for-service-account-user?hl=en). Accounts added earlier are said to keep working.
+
+1. Under IAM & Admin, then Service Accounts, create one. It needs no roles.
+2. Under Keys, add a JSON key and move the file to `~/.config/open-ring/search-console.json`.
+3. In Search Console, under Settings, then Users and permissions, add the service account's email as a **Restricted** user.
 
 Then protect the file. `login` already does this.
 
@@ -54,7 +54,7 @@ For another MCP client, run `node tools/search-console/server.ts` from this fold
 
 ## Good to know
 
-- Default dates end three days ago, because newer numbers still change. Days are in Pacific time.
+- Default dates end three days ago, because newer numbers still change. Set `include_fresh` to see them. Days are in Pacific time.
 - Google hides rare queries, so query rows add up to less than the totals. On a small site most queries may be hidden.
 - A new property has no history, so expect empty answers at first.
-- The tests use made-up replies. A real sign-in has not been tested yet.
+- Checked on 22 December 2026: signing in with a Google account, and all six tools on this site's property. The site was new, so the performance tools returned no rows. The automated tests use made-up replies.
