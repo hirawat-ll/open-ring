@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import { sampleDay } from '../src/sample';
-import { RecordStore, toCsv, toJson } from '../src/store';
+import { RecordStore, StoreBlocked, toCsv, toJson } from '../src/store';
 
 const day = sampleDay(new Date(2026, 0, 2, 12).getTime());
 it('saves each record once per ring', async () => {
@@ -29,4 +29,14 @@ it('writes one CSV row per record', () => {
   const lines = toCsv(day.slice(0, 3)).trim().split('\n');
   expect(lines).toHaveLength(4);
   for (const l of lines) expect(l.split(',')).toHaveLength(15);
+});
+it('keeps readings from before accounts existed', async () => {
+  const old = indexedDB.open('v1', 1);
+  await new Promise<void>((resolve) => {
+    old.onupgradeneeded = () => { old.result.createObjectStore('records', { keyPath: ['ring', 'time', 'id'] }).put({ ...day[0]!, ring: 'r1', model: 'sr09' }); };
+    old.onsuccess = () => resolve();
+  });
+  await expect(RecordStore.open('v1')).rejects.toBeInstanceOf(StoreBlocked);
+  old.result.close();
+  expect(await (await RecordStore.open('v1')).all()).toHaveLength(1);
 });

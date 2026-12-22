@@ -1,7 +1,7 @@
 {
   "name": "open-ring",
   "version": "0.1.0",
-  "description": "Read your aaboRing over Bluetooth in the browser. Unofficial, local-only, open source.",
+  "description": "Read your aaboRing over Bluetooth in the browser. Unofficial, open source, no account needed.",
   "license": "MIT",
   "homepage": "https://github.com/hirawat-ll/open-ring#readme",
   "repository": {
@@ -12,21 +12,27 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "dev": "npm run db:local && cf dev",
+    "build": "tsc --noEmit && cf build",
+    "preview": "npm run db:local && vite preview",
+    "db:local": "cf d1 migrations apply 365e3354-ab79-4780-a4fa-ced3a21f1420 --local --dir worker/migrations",
+    "db:live": "cf d1 migrations apply 365e3354-ab79-4780-a4fa-ced3a21f1420 --dir worker/migrations",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "brand": "node scripts/brand.mjs",
-    "deploy": "npm run build && npx --yes wrangler@4 deploy"
+    "deploy": "npm run build && npm run db:live && cf deploy --prebuilt"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^26.6.12",
     "@types/web-bluetooth": "^0.0.22",
+    "cf": "^1.3.0",
     "fake-indexeddb": "^6.2.9",
+    "miniflare": "^5.20261217.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

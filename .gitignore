@@ -12,5 +12,6 @@ dist/
 open-ring*.csv
 open-ring*.json
 
-# Wrangler cache
+# Cloudflare builds, local database and generated types
+.cloudflare/
 .wrangler/

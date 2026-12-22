@@ -4,7 +4,7 @@ Reports from other rings and firmware versions help most, and need no code. To a
 
 ## Set up
 
-You need Node.js 22.12 or later (22, 24 or 26).
+You need Node.js 22.19 or later (22, 24 or 26).
 
 ```bash
 npm install

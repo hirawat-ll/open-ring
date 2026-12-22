@@ -1,5 +1,7 @@
 import '@fontsource-variable/familjen-grotesk/wght.css';
 import './style.css';
+import { Account } from './account';
+import { setUpAccountPanel } from './account-panel';
 import { clock, drawCharts, drawDial, nextDay, startOfDay } from './charts';
 import { connect, isSupported } from './core/bluetooth';
 import type { Packet } from './core/session';
@@ -7,12 +9,15 @@ import { RingError } from './core/transport';
 import { openRing, ringById, rings } from './rings';
 import type { AppChange, HistoryRecord, Measurement, Ring } from './rings/types';
 import { sampleDay } from './sample';
-import { RecordStore, toCsv, toJson } from './store';
+import { RecordStore, StoreBlocked, toCsv, toJson } from './store';
 
 const $ = <T extends Element = HTMLElement>(id: string): T => document.getElementById(id) as unknown as T;
 const button = (id: string) => $<HTMLButtonElement>(id);
 
 let store: RecordStore | null = null;
+let account: Account | null = null;
+/** Saves to the account, if there is one, and says how it went. */
+let saveOnline = async (): Promise<string> => '';
 let ring: Ring | null = null;
 let ringId = '';
 let model = '';
@@ -182,6 +187,8 @@ async function sync(): Promise<void> {
       : !result.complete ? `Copied ${result.records.length} of ${result.expected} readings before the ring stopped sending. Copy again to get the rest.`
       : newest && newest.time > Date.now() + 120_000 ? `Copied ${added} new readings, but the ring's clock is ahead of this device, so times may be wrong.`
       : added === 0 ? 'Already up to date. Nothing new on the ring.' : `Copied ${added} new ${added === 1 ? 'reading' : 'readings'}. They are still on the ring too.`);
+    const shown = $('message').textContent;
+    void saveOnline().then((outcome) => { if (outcome && $('message').textContent === shown) say(`${shown} ${outcome}`); });
   } catch (e) { if (ring === client) say(explain(e)); } finally {
     bar.hidden = true; button('sync').disabled = button('measure').disabled = false;
   }
@@ -227,8 +234,9 @@ button('csv').onclick = () => save(fileName('csv'), 'text/csv', toCsv(saved));
 button('json').onclick = () => save(fileName('json'), 'application/json', toJson(saved));
 button('erase').onclick = async () => {
   if (!sample) {
-    if (!confirm('Delete every reading saved in this browser? This cannot be undone. Readings still on the ring are not affected.')) return;
-    try { await store?.clear(); } catch (e) { say(explain(e)); return; }
+    const online = await account?.current();
+    if (!confirm(`Delete every reading saved in this browser${online ? ' and in your account' : ''}? This cannot be undone. Readings still on the ring${online ? ', or in other browsers you use,' : ''} are not affected.`)) return;
+    try { await account?.eraseReadings(); } catch (e) { say(explain(e)); return; }
   }
   await loadSaved(); day = null; say(''); render();
 };
@@ -240,6 +248,23 @@ new ResizeObserver(([entry]) => {
   if (w && w !== width) { width = w; redraw(); }
 }).observe($('charts'));
 
-try { store = await RecordStore.open(); await loadSaved(); }
-catch { say("This browser won't let the page save readings, so they will disappear when you close it."); }
+/** Each ring with saved readings, for the account panel. */
+function savedRings(): [string, string][] {
+  if (sample) return [];
+  return [...new Set(saved.map((r) => r.ring))].map((address) => {
+    const records = saved.filter((r) => r.ring === address);
+    const last = records.at(-1)!;
+    return [`${ringById(last.model)?.label ?? last.model}, ending ${last.ring?.slice(-5)}`, `${records.length} readings, last on ${new Date(last.time).toLocaleDateString([], { day: 'numeric', month: 'long' })}`];
+  });
+}
+
+try {
+  store = await RecordStore.open(); await loadSaved();
+  account = new Account(store);
+  saveOnline = setUpAccountPanel(account, { rings: savedRings, reload: async () => { if (sample) return; await loadSaved(); render(); } });
+} catch (e) {
+  $('account').hidden = true;
+  say(e instanceof StoreBlocked ? 'open-ring is open in another tab. Close that tab, then reload this page to see your saved readings.' : "This browser won't let the page save readings, so they will disappear when you close it.");
+}
 render();
+void saveOnline().then((outcome) => { if (outcome.startsWith('Not saved')) say(outcome); });

@@ -36,7 +36,7 @@ The app keeps its own log files on the phone for five days, and some lines inclu
 
 ## What open-ring does instead
 
-- It needs no account and has no upload code. The built page's security policy also blocks background requests.
+- It needs no account. Readings leave the browser only if you create one, and they are encrypted first. The built page's security policy blocks requests to any other site. See [Accounts](ACCOUNTS.md).
 - It shows what the ring sent, keeps the original bytes in exports, and marks records the official library would change.
 - It never erases the ring.
 

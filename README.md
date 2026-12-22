@@ -5,12 +5,13 @@
 
 # open-ring
 
-Read your aaboRing over Bluetooth, in your browser. No account, no cloud, no app install.
+Read your aaboRing over Bluetooth, in your browser. No app install, and no account needed.
 
 - Live heart rate, blood oxygen and heart rate variability
 - Copies the history stored on the ring: heart rate, HRV, oxygen, breathing, skin temperature, steps
 - Shows what the ring sent, without smoothing or made-up values
 - Keeps everything in your browser, with CSV and JSON export
+- Optional account that stores an encrypted copy, to see your readings in other browsers
 
 Unofficial, and not connected with aabo. Not a medical device.
 
@@ -20,7 +21,7 @@ Unofficial, and not connected with aabo. Not a medical device.
 
 ## Run it
 
-You need Node.js 22.12 or later (22, 24 or 26), and Chrome or Edge on a computer or Android phone. Safari, Firefox and all iPhone browsers lack Web Bluetooth.
+You need Node.js 22.19 or later (22, 24 or 26), and Chrome or Edge on a computer or Android phone. Safari, Firefox and all iPhone browsers lack Web Bluetooth.
 
 ```bash
 npm install
@@ -29,7 +30,7 @@ npm run dev
 
 Open the address it prints and choose **Connect ring**. If the ring isn't in the list, close the aaboRing app or turn off Bluetooth on your phone: the ring talks to one device at a time.
 
-`npm test` runs the tests and `npm run build` makes a static site in `dist/`. Host it over HTTPS, which Web Bluetooth requires. `npm run deploy` builds it and publishes it to Cloudflare Workers, using `wrangler.jsonc`. It needs a Cloudflare login. Pushes to `main` are built and published automatically by Cloudflare.
+`npm test` runs the tests and `npm run build` makes the site. The page's files go in `.cloudflare/output/v1/workers/default/assets/`. Host them over HTTPS, which Web Bluetooth requires. They work on any static host, but accounts need Cloudflare: `npm run deploy` publishes both, after the one-time setup in [Accounts](docs/ACCOUNTS.md#publish-it). Pushes to `main` are built and published automatically by Cloudflare.
 
 ## What works
 
@@ -42,6 +43,7 @@ Tested on one ring: model SR09, firmware 1.4.4.
 | History, HRV records (type `92`) | Read from a real ring |
 | History, oxygen records and older types (`82`, `91`) | From reading the app's code, not yet seen from a ring |
 | Connecting from Chrome or Edge | Not yet confirmed. The ring tests ran the same code through a small Bluetooth bridge, before the latest fixes. |
+| Accounts | Tested with automated tests and a local database, not with a real ring |
 | Sleep stages, workouts, clock setting | Not built |
 
 Newer aabo rings use the same basic messages, but nobody has tried them. Each ring is one small definition, so support is easy to add: see [Adding another ring](docs/ADDING_A_RING.md).
@@ -50,7 +52,11 @@ Newer aabo rings use the same basic messages, but nobody has tried them. Each ri
 
 The ring also accepts commands to restart, reset and erase it. This project contains none of them, and a guard blocks any message that isn't on the ring's read-only list. Copying history leaves it on the ring, so aaboRing can still sync. Going by its code, aaboRing erases the ring's history after it syncs, so copy first if you use both.
 
-The app has no upload code. As a second barrier, the built page's security policy blocks background requests and form posts, and lets it load only its own files.
+## Where your readings go
+
+They stay in your browser unless you create an account. If you do, the browser encrypts them before uploading, and the server can't read them. Nobody can reset the password, so losing it means losing the stored copy. See [Accounts](docs/ACCOUNTS.md).
+
+The built page's security policy blocks requests to every other site, blocks form posts, and lets the page load only its own files.
 
 ## Why values can differ from aaboRing
 
@@ -67,6 +73,7 @@ Raw isn't always right, either. Optical sensors do misread, for example by count
 | [Ring hardware](docs/HARDWARE.md) | Sensors, Bluetooth services, limits, and how we know |
 | [Bluetooth protocol](docs/PROTOCOL.md) | Every message this project uses |
 | [Adding another ring](docs/ADDING_A_RING.md) | Other models, and how to test and support yours |
+| [Accounts](docs/ACCOUNTS.md) | What is stored, how it is encrypted, and how to host it |
 | [Findings about the aaboRing app](docs/COMPANY_APP.md) | Changed readings, erased history, analytics |
 | [Logo and artwork](brand/README.md) | Which file to use where, and how to rebuild them |
 | [Contributing](CONTRIBUTING.md) | Setup and rules, including removing personal data |

@@ -1,14 +1,14 @@
 # Instructions for coding agents
 
-open-ring is a browser app that reads an aaboRing over Bluetooth. TypeScript, Vite, plain DOM and SVG, no framework. Everything stays in the browser.
+open-ring is a browser app that reads an aaboRing over Bluetooth. TypeScript, Vite, plain DOM and SVG, no framework. Readings stay in the browser unless the person creates an optional account, which stores an encrypted copy in Cloudflare D1.
 
 ## Commands
 
 ```bash
 npm install
-npm run dev      # development server
+npm run dev      # development server, with accounts and a local database
 npm test         # all tests, no ring needed
-npm run build    # type check, then static site in dist/
+npm run build    # type check, then the site and Worker in .cloudflare/output/
 ```
 
 Run `npm test` and `npm run build` before you call a change finished.
@@ -25,11 +25,16 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `src/rings/index.ts` | The list of rings, and `openRing()` |
 | `src/rings/nexring/` | The one supported family: definitions, client, message parsers, and what the official app changes |
 | `src/store.ts` | IndexedDB storage, CSV and JSON export |
+| `src/account.ts`, `src/account-panel.ts` | Optional account: sign-in and sync, and its dialog |
+| `src/vault.ts` | Key derivation and encryption. Changing it locks people out of stored readings. |
+| `cloudflare.config.ts` | Worker settings. Cloudflare commands use the `cf` CLI, not Wrangler. |
+| `worker/index.ts`, `worker/migrations/` | The `/api/` Worker and its D1 tables. Never edit a published migration. |
 | `src/charts.ts`, `src/main.ts`, `src/style.css`, `index.html` | The page |
 | `src/sample.ts` | Made-up data for the demo |
 | `test/` | Same layout as `src/`. `fake-ring.ts` simulates a radio link; `toy-ring.ts` is a tiny ring with its own protocol. |
 | `docs/PROTOCOL.md` | The NexRing message format. Update it with any protocol change. |
 | `docs/ADDING_A_RING.md` | Other models and how to support them |
+| `docs/ACCOUNTS.md` | What accounts store, how, and how to publish |
 | `docs/HARDWARE.md`, `docs/COMPANY_APP.md` | Background facts and their sources |
 | `brand/`, `public/`, `scripts/brand.mjs` | Logo, favicons, posters and GIFs. Edit the script, then run `npm run brand`. |
 
@@ -39,7 +44,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 
 1. **Send only commands that read.** `isReadOnly()` in each ring's definition decides what may be sent, and `guard()` enforces it. Always open rings with `openRing()`. Never widen the list to a command that writes, resets, erases, restarts or changes settings. The commands to avoid are listed in `docs/PROTOCOL.md`. Never write to service `FEF5`.
 2. **Never invent readings.** Missing values stay `null`. Don't smooth, clamp or estimate. `officialApp.changes()` only labels records; it must not alter them.
-3. **Keep data local.** No analytics, remote fonts or network calls. The build sets a content security policy with `connect-src 'none'`; don't loosen it.
+3. **Keep data local unless the person has an account.** Send nothing before they sign in. The only network calls are to this site's own `/api/`, from `src/account.ts`. Readings and ring addresses must be encrypted in the browser first, and the password must never be sent. No analytics or remote fonts. The build sets a content security policy with `connect-src 'self'`; don't loosen it.
 4. **No personal data in the repo.** No real serial numbers, Bluetooth addresses or health readings, in code, tests, docs or commit messages. `fe 87` and `fe 88` messages identify a ring.
 5. **No vendor code or keys.** Describe behaviour in your own words.
 6. **Mark evidence.** Protocol facts are **Seen** (on a ring) or **Read** (in the app's code). Never turn Read into Seen without a real ring.
@@ -53,6 +58,8 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 - Oxygen outside 70 to 100 means no reading.
 - The ring handles one connection, and `Session.exclusive()` runs one job at a time. Keep it that way.
 - Leaving a measurement must turn the sensor off, including on disconnect.
+- A free Worker gets 10 ms of CPU per request, so slow hashing belongs in the browser.
+- Signing out deletes the readings in this browser, so the next person's account can't pick them up.
 - Web Bluetooth needs a click, HTTPS or localhost, and Chrome or Edge. It doesn't work in embedded browser panes, so passing tests don't prove that a real ring connects. Say which of the two you checked.
 
 ## Style

@@ -17,6 +17,7 @@
 <header class="bar">
   <h1><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="metal" fill-rule="evenodd" d="M12.93 10.15L25.52 4.02A22 28 -26 0 1 50.07 54.35L37.48 60.48A22 28 -26 0 1 12.93 10.15ZM14.91 14.20A17.5 23.5 -26 0 0 35.51 56.44A17.5 23.5 -26 0 0 14.91 14.20Z"/><path class="lit" d="M20.72 15.33A15 21 -26 1 0 38.19 51.16A17.5 23.5 -26 0 1 20.72 15.33Z"/></svg>open-ring</h1>
   <div class="actions">
+    <button id="account" class="quiet" aria-haspopup="dialog">Account</button>
     <button id="sample" class="quiet">Try sample data</button>
     <button id="connect" class="main">Connect ring</button>
   </div>
@@ -35,7 +36,7 @@
       <p id="dial-text" class="hidden"></p>
     </div>
     <div class="side">
-      <p id="intro" class="intro">See what your ring actually recorded. Readings go straight from the ring to this browser and are not smoothed, replaced or uploaded.</p>
+      <p id="intro" class="intro">See what your ring actually recorded. Readings go straight from the ring to this browser and are not smoothed or replaced. They stay here unless you create an account.</p>
       <dl id="live" class="facts" hidden></dl>
       <dl id="device" class="facts" hidden></dl>
       <div class="actions">
@@ -63,6 +64,29 @@
   </section>
   <details id="log-wrap" hidden><summary>Bluetooth messages</summary><p class="note">These include your health readings, ring address and serial number. Check what you copy before sharing it.</p><pre id="log" tabindex="0"></pre></details>
 </main>
+<dialog id="account-panel" aria-labelledby="account-title">
+  <div class="panel-bar"><h2 id="account-title">Account</h2><button id="account-close" class="quiet">Close</button></div>
+  <p id="account-status" class="message" role="status"></p>
+  <p id="account-about" class="note">You don't need an account. With one, your readings are also stored online, so you can see them in other browsers. They are encrypted here first, and we can't read them. Readings already in this browser are added.</p>
+  <form id="account-form">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" aria-describedby="password-help">
+    <p id="password-help" class="note">At least 12 characters. <strong>Nobody can reset it.</strong> If you forget it, the readings in your account are lost.</p>
+    <div class="actions"><button class="main">Sign in</button><button id="sign-up" type="button" class="quiet">Create account</button></div>
+  </form>
+  <div id="account-in" hidden>
+    <h3>Rings</h3>
+    <dl id="account-rings" class="facts"></dl>
+    <p id="account-none" class="note">No readings yet. Connect a ring and copy its history.</p>
+    <div class="actions">
+      <button id="account-sync" class="main">Sync now</button>
+      <button id="sign-out" class="quiet">Sign out</button>
+      <button id="account-delete" class="quiet">Delete account</button>
+    </div>
+  </div>
+</dialog>
 <footer>
   <p>Not a medical device. Don't use it to diagnose or treat anything.</p>
   <p>Unofficial project, not connected with aabo. <button id="any" class="link">My ring isn't listed</button></p>

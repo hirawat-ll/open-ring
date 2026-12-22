@@ -1,6 +1,0 @@
-{
-  // Static files only: no Worker code runs.
-  "name": "open-ring",
-  "compatibility_date": "2026-12-17",
-  "assets": { "directory": "./dist" }
-}
