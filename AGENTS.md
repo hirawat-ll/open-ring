@@ -29,7 +29,10 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `src/vault.ts` | Key derivation and encryption. Changing it locks people out of stored readings. |
 | `cloudflare.config.ts` | Worker settings. Cloudflare commands use the `cf` CLI, not Wrangler. |
 | `worker/index.ts`, `worker/migrations/` | The `/api/` Worker and its D1 tables. Never edit a published migration. |
-| `src/charts.ts`, `src/main.ts`, `src/style.css`, `index.html` | The page |
+| `index.html`, `src/landing.ts`, `src/landing.css` | The landing page, at `/`. Shows only sample data. Update its list of rings when support changes. |
+| `app/index.html`, `src/main.ts`, `src/style.css` | The app, at `/app/` |
+| `src/charts.ts`, `src/base.css` | The dial, the charts, colours and buttons, shared by both pages. The app is always dark and the landing page always light. Each measure has one of three colours: heart, breath or body. |
+| `src/trends.ts` | One summary per day, and the trends charts. Values are readings the ring sent, not averages. |
 | `src/sample.ts` | Made-up data for the demo |
 | `test/` | Same layout as `src/`. `fake-ring.ts` simulates a radio link; `toy-ring.ts` is a tiny ring with its own protocol. |
 | `docs/PROTOCOL.md` | The NexRing message format. Update it with any protocol change. |
@@ -37,6 +40,7 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `docs/ACCOUNTS.md` | What accounts store, how, and how to publish |
 | `docs/HARDWARE.md`, `docs/COMPANY_APP.md` | Background facts and their sources |
 | `brand/`, `public/`, `scripts/brand.mjs` | Logo, favicons, posters and GIFs. Edit the script, then run `npm run brand`. |
+| `src/images/`, `scripts/render-ring.mjs` | The landing page's ring pictures, drawn by code. Edit the script, then run `npm run render`. They are illustrations, so never present them as a maker's product. |
 
 The page and `src/core/` must not import from a ring's folder. The page reaches rings only through `src/rings/index.ts` and the types.
 
@@ -59,6 +63,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 - The ring handles one connection, and `Session.exclusive()` runs one job at a time. Keep it that way.
 - Leaving a measurement must turn the sensor off, including on disconnect.
 - A free Worker gets 10 ms of CPU per request, so slow hashing belongs in the browser.
+- The build's security policy blocks inline styles, so set SVG attributes or classes, not `style=""`.
 - Signing out deletes the readings in this browser, so the next person's account can't pick them up.
 - Web Bluetooth needs a click, HTTPS or localhost, and Chrome or Edge. It doesn't work in embedded browser panes, so passing tests don't prove that a real ring connects. Say which of the two you checked.
 

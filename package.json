@@ -23,6 +23,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "brand": "node scripts/brand.mjs",
+    "render": "node scripts/render-ring.mjs",
     "deploy": "npm run build && npm run db:live && cf deploy --prebuilt"
   },
   "devDependencies": {
@@ -38,6 +39,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/familjen-grotesk": "^5.3.1"
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@fontsource-variable/imbue": "^5.3.1"
   }
 }

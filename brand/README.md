@@ -22,12 +22,12 @@ The light and dark files are not interchangeable: the dark ring disappears on a 
 
 | | Light | Dark |
 |---|---|---|
-| Background | `#e3e8eb` | `#1b262e` |
-| Ring | `#14212b` | `#98a6af` |
+| Background | `#f7f1e8` | `#1b1a19` |
+| Ring | `#3d3a35` | `#c9c0b4` |
 | Green | `#007513` | `#0aac23` |
-| Text | `#14212b` | `#eaf0f3` |
+| Text | `#3d3a35` | `#f3ece1` |
 
-The typeface is [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk), under the SIL Open Font License.
+The logo and interface use [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk). Large headings on the site use [Imbue](https://github.com/Etcetera-Type-Co/Imbue). Both are under the SIL Open Font License.
 
 ## Rebuild
 
@@ -35,6 +35,6 @@ The typeface is [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Gr
 npm run brand
 ```
 
-This needs Chrome and ffmpeg. If Chrome isn't in the usual macOS place, set `CHROME` to its path. Edit `mark*.svg`, `wordmark.svg` or [`scripts/brand.mjs`](../scripts/brand.mjs); everything else is generated. The app's header has its own copy of the mark in `index.html`, and the turning logo has its measurements in the script, so change those too.
+This needs Chrome and ffmpeg. If Chrome isn't in the usual macOS place, set `CHROME` to its path. Edit `mark*.svg`, `wordmark.svg` or [`scripts/brand.mjs`](../scripts/brand.mjs); everything else is generated. The app's header has its own copy of the mark in `index.html` and `app/index.html`, and the turning logo has its measurements in the script, so change those too.
 
 The artwork has the same [MIT License](../LICENSE) as the code. It doesn't use aabo's logo or pictures, and please keep it that way.

@@ -10,6 +10,8 @@ Read your aaboRing over Bluetooth, in your browser. No app install, and no accou
 - Live heart rate, blood oxygen and heart rate variability
 - Copies the history stored on the ring: heart rate, HRV, oxygen, breathing, skin temperature, steps
 - Shows what the ring sent, without smoothing or made-up values
+- Shows trends across weeks: low heart rate, HRV, skin temperature and steps for each day
+- Marks each reading that the official app's code would change
 - Keeps everything in your browser, with CSV and JSON export
 - Optional account that stores an encrypted copy, to see your readings in other browsers
 
@@ -28,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints and choose **Connect ring**. If the ring isn't in the list, close the aaboRing app or turn off Bluetooth on your phone: the ring talks to one device at a time.
+Open the address it prints, choose **Open the app**, then **Connect ring**. If the ring isn't in the list, close the aaboRing app or turn off Bluetooth on your phone: the ring talks to one device at a time.
 
 `npm test` runs the tests and `npm run build` makes the site. The page's files go in `.cloudflare/output/v1/workers/default/assets/`. Host them over HTTPS, which Web Bluetooth requires. They work on any static host, but accounts need Cloudflare: `npm run deploy` publishes both, after the one-time setup in [Accounts](docs/ACCOUNTS.md#publish-it). Pushes to `main` are built and published automatically by Cloudflare.
 
@@ -45,6 +47,8 @@ Tested on one ring: model SR09, firmware 1.4.4.
 | Connecting from Chrome or Edge | Not yet confirmed. The ring tests ran the same code through a small Bluetooth bridge, before the latest fixes. |
 | Accounts | Tested with automated tests and a local database, not with a real ring |
 | Sleep stages, workouts, clock setting | Not built |
+
+Rings from boAt and Ultrahuman are planned, and not supported yet.
 
 Newer aabo rings use the same basic messages, but nobody has tried them. Each ring is one small definition, so support is easy to add: see [Adding another ring](docs/ADDING_A_RING.md).
 
@@ -85,6 +89,6 @@ Reports from other models and firmware versions help most. **Bluetooth messages 
 
 ## Licence
 
-[MIT](LICENSE). You can use, change and share this freely if you keep the licence notice. It comes with no warranty. The typeface, Familjen Grotesk, has its own licence, the SIL Open Font License, which is included in the built site.
+[MIT](LICENSE). You can use, change and share this freely if you keep the licence notice. It comes with no warranty. The typefaces, Familjen Grotesk and Imbue, have their own licence, the SIL Open Font License, which is included in the built site.
 
 aabo and aaboRing are names of their owner, used here only to say which ring this works with.

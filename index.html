@@ -1,96 +1,104 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="sand">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="description" content="Read your aaboRing over Bluetooth, in your browser.">
-<title>open-ring</title>
+<meta name="color-scheme" content="light">
+<meta name="description" content="Read your smart ring over Bluetooth, in your browser. Works with aaboRing. boAt and Ultrahuman rings are coming soon. Free, open source, no account needed.">
+<title>open-ring: see what your smart ring actually recorded</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#e3e8eb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b262e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f1e8">
 </head>
-<body>
-<header class="bar">
-  <h1><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="metal" fill-rule="evenodd" d="M12.93 10.15L25.52 4.02A22 28 -26 0 1 50.07 54.35L37.48 60.48A22 28 -26 0 1 12.93 10.15ZM14.91 14.20A17.5 23.5 -26 0 0 35.51 56.44A17.5 23.5 -26 0 0 14.91 14.20Z"/><path class="lit" d="M20.72 15.33A15 21 -26 1 0 38.19 51.16A17.5 23.5 -26 0 1 20.72 15.33Z"/></svg>open-ring</h1>
-  <div class="actions">
-    <button id="account" class="quiet" aria-haspopup="dialog">Account</button>
-    <button id="sample" class="quiet">Try sample data</button>
-    <button id="connect" class="main">Connect ring</button>
+<body class="landing">
+<p class="works"><strong>Works with aaboRing.</strong> boAt and Ultrahuman rings are coming soon.</p>
+<div class="hero">
+  <picture><source media="(max-width: 700px)" srcset="/src/images/hero-tall.webp"><img src="/src/images/hero.webp" alt="A plain silver smart ring standing on sand-coloured paper, with green sensor lights glowing inside" width="2000" height="1125" fetchpriority="high"></picture>
+  <header class="bar wrap">
+    <a class="home" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="metal" fill-rule="evenodd" d="M12.93 10.15L25.52 4.02A22 28 -26 0 1 50.07 54.35L37.48 60.48A22 28 -26 0 1 12.93 10.15ZM14.91 14.20A17.5 23.5 -26 0 0 35.51 56.44A17.5 23.5 -26 0 0 14.91 14.20Z"/><path class="lit" d="M20.72 15.33A15 21 -26 1 0 38.19 51.16A17.5 23.5 -26 0 1 20.72 15.33Z"/></svg>open-ring</a>
+    <nav aria-label="Main"><a href="#knows">What it reads</a><a href="#rings">Rings</a><a href="#start">How it works</a><a href="https://github.com/hirawat-ll/open-ring">Source code</a></nav>
+    <a class="button main" href="./app/">Open the app</a>
+  </header>
+  <div class="wrap hero-words">
+    <h1>See what your ring actually recorded</h1>
+    <p class="lede">open-ring reads your smart ring over Bluetooth, right in your browser. No app to install, and no account needed.</p>
+    <div class="actions"><a class="button main" href="./app/">Open the app</a><a class="button quiet" href="./app/#demo">Try sample data</a></div>
   </div>
-</header>
+</div>
 <main>
-  <p id="message" class="message" role="status"></p>
-  <p id="announce" class="hidden" role="status"></p>
-  <section class="top" aria-label="Day at a glance">
-    <div class="dial-wrap">
-      <svg id="dial" viewBox="0 0 400 400" role="img" aria-labelledby="dial-text"></svg>
-      <div class="dial-centre">
-        <strong id="big">–</strong>
-        <span id="big-label">No readings yet</span>
-        <button id="measure" class="main" hidden>Measure now</button>
-      </div>
-      <p id="dial-text" class="hidden"></p>
+  <section id="knows" class="knows" aria-labelledby="knows-title">
+    <div class="wrap centre">
+      <h2 id="knows-title">A whole day, in one ring</h2>
+      <p class="lede">Heart, breath and body, every few minutes. Move around the ring and every screen follows to the same moment. Gaps stay gaps, and nothing is smoothed.</p>
     </div>
-    <div class="side">
-      <p id="intro" class="intro">See what your ring actually recorded. Readings go straight from the ring to this browser and are not smoothed or replaced. They stay here unless you create an account.</p>
-      <dl id="live" class="facts" hidden></dl>
-      <dl id="device" class="facts" hidden></dl>
-      <div class="actions">
-        <button id="sync" class="main" hidden>Copy history</button>
-        <button id="disconnect" class="quiet" hidden>Disconnect</button>
-      </div>
-      <progress id="progress" hidden aria-label="Copying history"></progress>
-      <ul class="legend"><li class="worn">Worn</li><li class="charging">Charging</li><li class="off">Not worn or no data</li></ul>
+    <div class="screens night">
+      <section id="oxygen" class="screen breath"></section>
+      <section id="heart" class="screen heart"></section>
+      <section class="screen day">
+        <h3>One day</h3>
+        <div class="dial-wrap">
+          <svg id="dial" class="dial" viewBox="0 0 440 440" role="img" aria-label="A made-up day drawn as a ring. Each bar is one heart rate reading. The pale inner line shows when the ring was worn."></svg>
+          <div class="dial-centre"><strong id="big">–</strong><span id="big-label"></span></div>
+        </div>
+        <p class="note">Midnight is at the top. Each bar is one heart rate reading. The pale line shows when the ring was worn.</p>
+      </section>
+      <section id="hrv" class="screen heart"></section>
+      <section id="skin" class="screen body"></section>
+    </div>
+    <p class="sample">Made-up sample data. The app also shows breathing rate, steps, battery and trends across days.</p>
+  </section>
+
+  <section id="rings" class="wrap" aria-labelledby="rings-title">
+    <div class="centre"><h2 id="rings-title">Which rings it reads</h2></div>
+    <ul class="lineup">
+      <li class="now"><img src="/src/images/aabo.webp" alt="" loading="lazy" width="900" height="1180">
+        <p class="state">Works now</p>
+        <div><h3>aaboRing</h3><p>Tested on one ring, an aaboRing Plus (SR09). Newer aaboRings may work, but nobody has tried them.</p></div></li>
+      <li><img src="/src/images/boat.webp" alt="" loading="lazy" width="900" height="1180"><p class="state">Coming soon</p><div><h3>boAt</h3></div></li>
+      <li><img src="/src/images/ultrahuman.webp" alt="" loading="lazy" width="900" height="1180"><p class="state">Coming soon</p><div><h3>Ultrahuman</h3></div></li>
+    </ul>
+    <p class="other"><a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/ADDING_A_RING.md">Wear something else? Help add your ring</a><span>These pictures are illustrations, not the makers' products.</span></p>
+  </section>
+
+  <section class="wrap compare" aria-labelledby="compare-title">
+    <div class="compare-words">
+      <h2 id="compare-title">The low reading is the one that matters</h2>
+      <p class="lede">The code of the aaboRing app replaces any oxygen reading from 70% to 94% with a random number from 95 to 98 before storing it. open-ring shows the number the ring sent, and circles each one the app would change.</p>
+      <p class="note">We found this by reading the code of the Android app, version 3.0.50. We have not compared the two apps' screens. Ring sensors can also misread, so raw does not always mean right.</p>
+      <a class="button quiet" href="https://github.com/hirawat-ll/open-ring/blob/main/docs/COMPANY_APP.md">How we know</a>
+    </div>
+    <div class="versus night breath">
+      <figure><figcaption>What the ring sent</figcaption><div id="sent"></div></figure>
+      <figure><figcaption>What the app's code would store</figcaption><div id="stored"></div></figure>
+      <p class="note">Blood oxygen overnight, in percent. Made-up sample data.</p>
     </div>
   </section>
-  <section id="day" hidden aria-labelledby="day-title">
-    <div class="day-bar">
-      <button id="previous" class="quiet" aria-label="Previous day">Previous</button>
-      <h2 id="day-title"></h2>
-      <button id="next" class="quiet" aria-label="Next day">Next</button>
-    </div>
-    <p id="changes" class="note" hidden></p>
-    <div id="charts"></div>
-    <details id="table-wrap"><summary>All readings for this day</summary><div class="scroll" tabindex="0" role="region" aria-label="Readings table"><table id="table"></table></div></details>
-    <div class="actions export">
-      <button id="csv" class="quiet">Save CSV</button>
-      <button id="json" class="quiet">Save JSON</button>
-      <button id="erase" class="quiet">Delete saved readings</button>
+
+  <section id="start" class="start" aria-labelledby="start-title">
+    <div class="wrap">
+      <h2 id="start-title">From finger to screen</h2>
+      <ol class="steps">
+        <li><h3>Open it in Chrome or Edge</h3><p>On a computer or an Android phone. Safari, Firefox and iPhone browsers can't use Bluetooth.</p></li>
+        <li><h3>Free the ring</h3><p>Close the official app or turn off Bluetooth on your phone. The ring talks to one device at a time.</p></li>
+        <li><h3>Connect and copy</h3><p>Take a live reading, or copy the history stored on the ring. Save it as CSV or JSON whenever you like.</p></li>
+      </ol>
+      <div class="promises">
+        <div><h3>It only reads</h3><p>A guard blocks every message that isn't on the ring's read-only list. Copying your history leaves it on the ring.</p></div>
+        <div><h3>Your readings stay with you</h3><p>They are kept in your browser. An optional account stores a copy that is encrypted before it leaves, and we can't read it.</p></div>
+        <div><h3>What is still unproven</h3><p>Readings came from a real ring through a small Bluetooth bridge running the same code. Connecting straight from Chrome or Edge has not been confirmed yet.</p></div>
+      </div>
     </div>
   </section>
-  <details id="log-wrap" hidden><summary>Bluetooth messages</summary><p class="note">These include your health readings, ring address and serial number. Check what you copy before sharing it.</p><pre id="log" tabindex="0"></pre></details>
 </main>
-<dialog id="account-panel" aria-labelledby="account-title">
-  <div class="panel-bar"><h2 id="account-title">Account</h2><button id="account-close" class="quiet">Close</button></div>
-  <p id="account-status" class="message" role="status"></p>
-  <p id="account-about" class="note">You don't need an account. With one, your readings are also stored online, so you can see them in other browsers. They are encrypted here first, and we can't read them. Readings already in this browser are added.</p>
-  <form id="account-form">
-    <label for="username">Username</label>
-    <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32">
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" aria-describedby="password-help">
-    <p id="password-help" class="note">At least 12 characters. <strong>Nobody can reset it.</strong> If you forget it, the readings in your account are lost.</p>
-    <div class="actions"><button class="main">Sign in</button><button id="sign-up" type="button" class="quiet">Create account</button></div>
-  </form>
-  <div id="account-in" hidden>
-    <h3>Rings</h3>
-    <dl id="account-rings" class="facts"></dl>
-    <p id="account-none" class="note">No readings yet. Connect a ring and copy its history.</p>
-    <div class="actions">
-      <button id="account-sync" class="main">Sync now</button>
-      <button id="sign-out" class="quiet">Sign out</button>
-      <button id="account-delete" class="quiet">Delete account</button>
-    </div>
+<footer class="close night">
+  <img src="/src/images/night.webp" alt="" loading="lazy" width="2000" height="1000">
+  <div class="wrap">
+    <div><h2>Go and read your ring</h2><div class="actions"><a class="button main" href="./app/">Open the app</a><a class="button quiet" href="https://github.com/hirawat-ll/open-ring">Read the source</a></div></div>
+    <p class="fine">Not a medical device. Don't use it to diagnose or treat anything. Unofficial project, not connected with aabo, boAt or Ultrahuman. Their names belong to their owners.</p>
   </div>
-</dialog>
-<footer>
-  <p>Not a medical device. Don't use it to diagnose or treat anything.</p>
-  <p>Unofficial project, not connected with aabo. <button id="any" class="link">My ring isn't listed</button></p>
 </footer>
-<script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/landing.ts"></script>
 </body>
 </html>

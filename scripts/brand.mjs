@@ -12,7 +12,7 @@ const root = new URL('..', import.meta.url).pathname;
 const at = (...p) => join(root, ...p);
 const text = (p) => readFile(at(p), 'utf8');
 const inner = (svg) => /<svg[^>]*>([\s\S]*)<\/svg>/.exec(svg)[1];
-const C = { page: '#e3e8eb', ink: '#14212b', soft: '#4d5c67', steel: '#98a6af', signal: '#007513', night: '#1b262e', bright: '#0aac23', light: '#eaf0f3', mist: '#a5b3bc' };
+const C = { page: '#f7f1e8', ink: '#3d3a35', soft: '#69645b', steel: '#c9c0b4', signal: '#007513', night: '#1b1a19', bright: '#0aac23', light: '#f3ece1', mist: '#b6aea3' };
 const URL_TEXT = 'github.com/hirawat-ll/open-ring';
 
 const mark = inner(await text('brand/mark.svg')); const markDark = inner(await text('brand/mark-dark.svg'));
@@ -29,7 +29,7 @@ await writeFile(at('brand/logo-dark.svg'), `${logo(true)}\n`);
 await writeFile(at('public/favicon.svg'), `${svg('0 0 64 64', `<style>.d{display:none}@media(prefers-color-scheme:dark){.l{display:none}.d{display:inline}}</style><g class="l">${small}</g><g class="d">${smallDark}</g>`)}\n`);
 await writeFile(at('public/site.webmanifest'), `${JSON.stringify({
   name: 'open-ring', short_name: 'open-ring', description: 'Read your smart ring over Bluetooth, in your browser.',
-  id: './', start_url: './', scope: './', display: 'standalone', background_color: C.page, theme_color: C.page,
+  id: './', start_url: './app/', scope: './', display: 'standalone', background_color: C.page, theme_color: C.page,
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
     { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
@@ -74,8 +74,8 @@ const lateEvening = new Date(2026, 5, 10, 22, 10).getTime();
 async function app({ width, height, dark = false, scale = 1 }) {
   const p = await chrome.page({ html: '', width, height, scale, dark });
   await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `{const D=Date;const shift=${lateEvening}-D.now();globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+shift)}static now(){return D.now()+shift}}}` });
-  await p.send('Page.navigate', { url: 'http://localhost:5197/' });
-  for (let i = 0; i < 100 && !await p.evaluate("!!document.querySelector('#dial circle')").catch(() => false); i++) await sleep(50);
+  await p.send('Page.navigate', { url: 'http://localhost:5197/app/' });
+  for (let i = 0; i < 100 && !await p.evaluate("!!document.querySelector('#dial .shell')").catch(() => false); i++) await sleep(50);
   await p.evaluate('document.fonts.ready.then(()=>1)');
   return p;
 }
@@ -99,11 +99,11 @@ await writeFile(at('brand/poster-ring.png'), await shoot(`<div style="background
   <div class="a" style="left:84px;bottom:88px;width:1030px">
     <p style="font-size:124px;font-weight:650;line-height:.98;letter-spacing:-.035em">See what your ring actually recorded.</p>
     <div style="display:flex;justify-content:space-between;align-items:end;margin-top:52px">${small_print(C.soft)}<div style="width:270px">${logo(false)}</div></div></div></div>`, 1200, 1600));
-await writeFile(at('brand/poster-day.png'), await shoot(`<style>.band{fill:none;stroke:#33434e}.worn{fill:none;stroke:${C.bright}}.charging{fill:none;stroke:#4a98ea}.now{stroke:${C.light};stroke-width:3}.dial text{fill:${C.mist};font-size:13px;text-anchor:middle;dominant-baseline:central}</style>
-  <div style="background:${C.night};color:${C.light};width:1200px;height:1600px;position:relative;overflow:hidden">
+await writeFile(at('brand/poster-day.png'), await shoot(`<style>.dial{overflow:visible}.shell{fill:none;stroke:#2e2b28}.band{fill:none;stroke:#3d3935}.worn{fill:none;stroke:#e6dccd}.charging{fill:none;stroke:#8d8479;stroke-width:3}.beat{stroke:#e0687a}.hour,.now{stroke:#79716a;stroke-width:1.5}.dial text{fill:#b6aea3;font-size:13px;text-anchor:middle;dominant-baseline:central}</style>
+  <div style="background:#1b1a19;color:#f3ece1;width:1200px;height:1600px;position:relative;overflow:hidden">
   <p class="a" style="left:84px;top:84px;width:1000px;font-size:124px;font-weight:650;line-height:.98;letter-spacing:-.035em">One day,<br>drawn as a ring.</p>
-  <div class="a" style="left:180px;top:404px;width:840px">${svg('0 0 400 400', dial, ' class="dial"')}<div class="a" style="inset:0;display:grid;place-content:center;text-align:center"><b style="font-size:190px;font-weight:600;line-height:1">${beats}</b><span style="font-size:32px;color:${C.mist}">beats per minute</span></div></div>
-  <p class="a" style="left:84px;top:1266px;width:1032px;font-size:28px;color:${C.mist};text-align:center"><span style="color:${C.bright}">Green</span> while worn, <span style="color:#4a98ea">blue</span> while charging. Shown with made-up sample data.</p>
+  <div class="a" style="left:180px;top:404px;width:840px">${svg('0 0 440 440', dial, ' class="dial"')}<div class="a" style="inset:0;display:grid;place-content:center;text-align:center"><b style="font-size:190px;font-weight:600;line-height:1">${beats}</b><span style="font-size:32px;color:${C.mist}">beats per minute</span></div></div>
+  <p class="a" style="left:84px;top:1266px;width:1032px;font-size:28px;color:${C.mist};text-align:center">One bar for each heart rate reading. The pale line shows when the ring was worn. Made-up sample data.</p>
   <div class="a" style="left:84px;right:84px;bottom:88px;display:flex;justify-content:space-between;align-items:end">${small_print(C.mist)}<div style="width:270px">${logo(true)}</div></div></div>`, 1200, 1600));
 
 // GIFs, made side by side
@@ -142,7 +142,7 @@ async function demoGif() {
   const [width, height, fps] = [900, 620, 15];
   const p = await app({ width, height });
   // A drawn pointer, because screenshots don't include the real one.
-  await p.evaluate(`{const c=document.createElement('div');c.id='pointer';c.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><path d="M4 2v19l5-4.6 3.2 7 3.6-1.7-3.2-6.8h7z" fill="#14212b" stroke="#fff" stroke-width="1.6"/></svg>';Object.assign(c.style,{position:'fixed',left:0,top:0,zIndex:9,pointerEvents:'none'});document.body.append(c)}`);
+  await p.evaluate(`{const c=document.createElement('div');c.id='pointer';c.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><path d="M4 2v19l5-4.6 3.2 7 3.6-1.7-3.2-6.8h7z" fill="#3d3a35" stroke="#fff" stroke-width="1.6"/></svg>';Object.assign(c.style,{position:'fixed',left:0,top:0,zIndex:9,pointerEvents:'none'});document.body.append(c)}`);
   const frames = []; let [x, y] = [560, 470]; let scroll = 0;
   const put = async () => {
     await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });

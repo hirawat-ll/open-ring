@@ -3,11 +3,11 @@
   "short_name": "open-ring",
   "description": "Read your smart ring over Bluetooth, in your browser.",
   "id": "./",
-  "start_url": "./",
+  "start_url": "./app/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#e3e8eb",
-  "theme_color": "#e3e8eb",
+  "background_color": "#f7f1e8",
+  "theme_color": "#f7f1e8",
   "icons": [
     {
       "src": "icon-192.png",

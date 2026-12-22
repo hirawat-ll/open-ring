@@ -1,15 +1,18 @@
 import '@fontsource-variable/familjen-grotesk/wght.css';
+import '@fontsource-variable/imbue/standard.css';
+import './base.css';
 import './style.css';
 import { Account } from './account';
 import { setUpAccountPanel } from './account-panel';
-import { clock, drawCharts, drawDial, nextDay, startOfDay } from './charts';
+import { clock, drawCharts, drawDial, nearest, nextDay, spacing, startOfDay, type Cursor } from './charts';
 import { connect, isSupported } from './core/bluetooth';
 import type { Packet } from './core/session';
 import { RingError } from './core/transport';
 import { openRing, ringById, rings } from './rings';
 import type { AppChange, HistoryRecord, Measurement, Ring } from './rings/types';
-import { sampleDay } from './sample';
+import { sampleDays } from './sample';
 import { RecordStore, StoreBlocked, toCsv, toJson } from './store';
+import { daysBetween, drawTrends, summarise } from './trends';
 
 const $ = <T extends Element = HTMLElement>(id: string): T => document.getElementById(id) as unknown as T;
 const button = (id: string) => $<HTMLButtonElement>(id);
@@ -24,10 +27,15 @@ let model = '';
 let saved: (HistoryRecord & { model: string; ring?: string })[] = [];
 let sample = false;
 let day: number | null = null;
+let view: 'day' | 'trends' = 'day';
+/** How many days the trends show, once someone has chosen. */
+let range: number | null = null;
 let stop: AbortController | null = null;
 let connecting = false;
 const packets: string[] = [];
 let redraw = () => {};
+/** What the middle of the dial says while nobody is pointing at a time. */
+let centre: [string, string] = ['–', 'No readings yet'];
 
 function say(text: string): void {
   $('message').textContent = text;
@@ -56,20 +64,57 @@ const or = (v: number | null, unit: string) => (v === null ? 'No reading' : `${v
 /** What the maker's app would have done to a reading. Shown beside it, never applied. */
 const changes = (r: { model: string } & HistoryRecord): AppChange[] => ringById(r.model)?.officialApp?.changes(r) ?? [];
 
+function show([value, label]: [string, string]): void {
+  $('big').textContent = value; $('big-label').textContent = label;
+}
+
+const RANGES: [string, number][] = [['2 weeks', 14], ['30 days', 30], ['90 days', 90], ['All', Infinity]];
+/** The trends, ending at the newest saved day. */
+function renderTrends(days: number[]): void {
+  const total = daysBetween(days[0]!, days.at(-1)!) + 1;
+  // Until someone chooses, use the shortest range that holds everything, up to 90 days.
+  const chosen = range ?? RANGES.find(([, n]) => n >= Math.min(total, 90))![1];
+  $('ranges').replaceChildren(...RANGES.map(([name, n]) => {
+    const b = document.createElement('button'); b.className = 'quiet'; b.textContent = name; b.setAttribute('aria-pressed', String(n === chosen));
+    b.onclick = () => { range = n; render(); $('ranges').querySelector<HTMLElement>('[aria-pressed=true]')?.focus(); };
+    return b;
+  }));
+  const count = chosen === Infinity ? Math.max(total, 14) : chosen;
+  const summaries = summarise(saved);
+  redraw = () => {
+    const root = $('trends'); root.classList.toggle('wide', root.clientWidth >= 720);
+    drawTrends(root, summaries, nextDay(days.at(-1)!, 1 - count), count, (d) => { day = d; view = 'day'; render(); $('views').scrollIntoView({ block: 'nearest' }); button('view-day').focus(); });
+  };
+  redraw();
+}
+
 function render(): void {
+  $('sample').textContent = sample ? 'Close sample data' : 'Try sample data';
+  $('erase').hidden = sample;
   const days = [...new Set(saved.map((r) => startOfDay(r.time)))].sort((a, b) => a - b);
   if (day === null || !days.includes(day)) day = days.at(-1) ?? null;
   const today = day === null ? [] : saved.filter((r) => r.time >= day! && r.time < nextDay(day!));
-  drawDial($<SVGSVGElement>('dial'), today, day);
-  $('day').hidden = day === null;
+  let moveCharts: Cursor = () => {};
+  const span = spacing(today);
+  // Pointing at a time in the dial or in any chart shows it in all of them.
+  const point: Cursor = (t) => {
+    moveDial(t); moveCharts(t);
+    if (stop) return;
+    const r = t === null ? null : nearest(today, t, span);
+    show(t === null ? centre : r?.heartRate == null ? ['–', r?.charging ? `charging at ${clock(r.time)}` : `no reading at ${clock(r?.time ?? t)}`] : [String(r.heartRate), `bpm at ${clock(r.time)}`]);
+  };
+  const moveDial = drawDial($<SVGSVGElement>('dial'), today, day, point);
+  $('day').hidden = $('day-head').hidden = day === null;
+  $('intro').hidden = day !== null || ring !== null;
   const when = (t: number) => (startOfDay(t) === startOfDay(Date.now()) ? clock(t) : `${clock(t)}, ${new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' })}`);
   const latest = today.findLast((r) => r.heartRate !== null);
-  if (!stop) {
-    $('big').textContent = latest ? String(latest.heartRate) : '–';
-    $('big-label').textContent = latest ? `bpm at ${when(latest.time)}` : 'No readings yet';
-  }
+  centre = latest ? [String(latest.heartRate), `bpm at ${when(latest.time)}`] : ['–', 'No readings yet'];
+  if (!stop) show(centre);
   $('dial-text').textContent = day === null ? 'No saved readings.' : `${today.filter((r) => r.worn && !r.charging).length} of ${today.length} readings on ${new Date(day).toLocaleDateString([], { day: 'numeric', month: 'long' })} were taken while the ring was worn.`;
-  if (day === null) return;
+  if (day === null) { redraw = () => {}; return; }
+  if (days.length < 2) view = 'day';
+  $('views').hidden = days.length < 2;
+  for (const v of ['day', 'trends']) { $(`${v}-view`).hidden = v !== view; $(`view-${v}`).setAttribute('aria-pressed', String(v === view)); }
 
   const index = days.indexOf(day);
   button('previous').disabled = index <= 0;
@@ -77,13 +122,33 @@ function render(): void {
   button('previous').onclick = () => { day = days[index - 1]!; render(); };
   button('next').onclick = () => { day = days[index + 1]!; render(); };
   $('day-title').textContent = new Date(day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + (sample ? ' (sample data)' : '');
-  redraw = () => drawCharts($('charts'), today, day!);
-  redraw();
+  $('day-about').textContent = `${today.length} records from the ring, ${today.filter((r) => r.worn && !r.charging).length} of them while worn. Point at the ring or a chart to read any moment.`;
+  // The newest reading of each measure that day.
+  const vital = (name: string, tint: string, unit: string, value: (r: HistoryRecord) => number | null) => {
+    const r = today.findLast((one) => value(one) !== null); if (!r) return [];
+    const div = document.createElement('div'); div.className = tint;
+    const dt = document.createElement('dt'); dt.textContent = name;
+    const dd = document.createElement('dd'); dd.textContent = `${value(r)!.toLocaleString()}${unit}`; dd.title = `At ${clock(r.time)}`;
+    div.append(dt, dd); return [div];
+  };
+  $('vitals').replaceChildren(
+    ...vital('Variability', 'heart', ' ms', (r) => r.hrv), ...vital('Oxygen', 'breath', '%', (r) => r.spo2), ...vital('Breathing', 'breath', ' a min', (r) => r.respiration),
+    ...vital('Skin', 'body', ' °C', (r) => r.temperature), ...vital('Steps', 'body', '', (r) => r.steps), ...vital('Battery', '', '%', (r) => r.battery));
+  button('previous').hidden = button('next').hidden = days.length < 2;
+  const note = (r: HistoryRecord, field: AppChange['field']) => {
+    const owner = r as HistoryRecord & { model: string }; const change = changes(owner).find((c) => c.field === field);
+    return change ? `${clock(r.time)}. ${ringById(owner.model)!.officialApp!.name} would store ${change.becomes}` : null;
+  };
+  redraw = () => {
+    const root = $('charts'); root.classList.toggle('wide', root.clientWidth >= 720);
+    moveCharts = drawCharts(root, today, day!, { onCursor: point, note });
+  };
+  if (view === 'trends') renderTrends(days); else redraw();
 
   const changed = today.filter((r) => changes(r).length).length;
   const apps = [...new Set(today.map((r) => ringById(r.model)?.officialApp).filter((a) => a !== undefined))].map((a) => `${a.name} ${a.version}`).join(' and ');
   $('changes').hidden = changed === 0;
-  $('changes').textContent = `${changed} of ${today.length} readings would be changed by the official app before it stores them, going by the code of ${apps}. The table lists each one.`;
+  $('changes').textContent = `${changed} of ${today.length} readings would be changed by the official app before it stores them, going by the code of ${apps}. Heart rate and oxygen ones are circled, and the table lists them all.`;
   const head = ['Time', 'Heart rate', 'HRV', 'Oxygen', 'Breathing', 'Skin temp', 'Steps', 'Battery', 'State', 'Change made by the official app'];
   const cell = (tag: string, text: string) => { const c = document.createElement(tag); c.textContent = text; if (tag === 'th') c.setAttribute('scope', 'col'); return c; };
   const row = (tag: string, cells: string[]) => { const tr = document.createElement('tr'); tr.append(...cells.map((c) => cell(tag, c))); return tr; };
@@ -102,7 +167,8 @@ function connected(on: boolean): void {
   for (const id of ['disconnect', 'device']) $(id).hidden = !on;
   $('measure').hidden = !(on && ring?.measure);
   $('sync').hidden = !(on && ring?.history);
-  for (const id of ['connect', 'sample', 'intro', 'any']) $(id).hidden = on;
+  for (const id of ['connect', 'sample', 'any']) $(id).hidden = on;
+  $('intro').hidden = on || day !== null;
   if (!on) $('live').hidden = true;
 }
 function onPacket(p: Packet): void {
@@ -209,8 +275,8 @@ async function measure(): Promise<void> {
   }
   render();
   if (result) {
-    $('big').textContent = result.heartRate === null ? '–' : String(result.heartRate);
-    $('big-label').textContent = result.heartRate === null ? 'No heart rate found' : 'bpm just now';
+    centre = result.heartRate === null ? ['–', 'No heart rate found'] : [String(result.heartRate), 'bpm just now'];
+    show(centre);
     facts('live', [['Blood oxygen', or(result.spo2, '%')], ['Heart rate variability', or(result.hrv, 'ms')]]);
     announce(`Heart rate ${or(result.heartRate, 'bpm')}. Blood oxygen ${or(result.spo2, '%')}. Heart rate variability ${or(result.hrv, 'ms')}.`);
   }
@@ -229,7 +295,15 @@ button('any').onclick = () => void start(true);
 button('disconnect').onclick = () => { const c = ring; ring = null; stop?.abort(); void c?.close(); connected(false); say(''); announce('Disconnected.'); button('connect').focus(); };
 button('sync').onclick = () => void sync();
 button('measure').onclick = () => void measure();
-button('sample').onclick = () => { sample = true; saved = sampleDay().map((r) => ({ ...r, model: 'sr09' })); day = null; say('This is invented sample data, not from a ring.'); render(); };
+/** Whole made-up days, so there is something to see at any hour. */
+function openSample(): void {
+  sample = true; saved = sampleDays(45, startOfDay(Date.now()) - 60_000).map((r) => ({ ...r, model: 'sr09' })); day = null;
+  say('This is invented sample data, not from a ring.'); render();
+}
+button('sample').onclick = async () => {
+  if (!sample) { openSample(); return; }
+  await loadSaved(); day = null; say(''); render();
+};
 button('csv').onclick = () => save(fileName('csv'), 'text/csv', toCsv(saved));
 button('json').onclick = () => save(fileName('json'), 'application/json', toJson(saved));
 button('erase').onclick = async () => {
@@ -242,11 +316,14 @@ button('erase').onclick = async () => {
 };
 $<HTMLDetailsElement>('log-wrap').ontoggle = () => { $('log').textContent = packets.join('\n'); };
 
+for (const v of ['day', 'trends'] as const) button(`view-${v}`).onclick = () => { view = v; render(); };
+
 let width = 0;
-new ResizeObserver(([entry]) => {
+const resized = new ResizeObserver(([entry]) => {
   const w = Math.round(entry!.contentRect.width);
   if (w && w !== width) { width = w; redraw(); }
-}).observe($('charts'));
+});
+resized.observe($('charts')); resized.observe($('trends'));
 
 /** Each ring with saved readings, for the account panel. */
 function savedRings(): [string, string][] {
@@ -266,5 +343,5 @@ try {
   $('account').hidden = true;
   say(e instanceof StoreBlocked ? 'open-ring is open in another tab. Close that tab, then reload this page to see your saved readings.' : "This browser won't let the page save readings, so they will disappear when you close it.");
 }
-render();
+if (location.hash === '#demo') openSample(); else render();
 void saveOnline().then((outcome) => { if (outcome.startsWith('Not saved')) say(outcome); });

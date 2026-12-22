@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Read your aaboRing over Bluetooth, in your browser.">
+<title>Your day - open-ring</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#1b1a19">
+</head>
+<body>
+<header class="bar">
+  <h1><a class="home" href="../" aria-label="open-ring, about this project"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="metal" fill-rule="evenodd" d="M12.93 10.15L25.52 4.02A22 28 -26 0 1 50.07 54.35L37.48 60.48A22 28 -26 0 1 12.93 10.15ZM14.91 14.20A17.5 23.5 -26 0 0 35.51 56.44A17.5 23.5 -26 0 0 14.91 14.20Z"/><path class="lit" d="M20.72 15.33A15 21 -26 1 0 38.19 51.16A17.5 23.5 -26 0 1 20.72 15.33Z"/></svg>open-ring</a></h1>
+  <div class="actions">
+    <button id="account" class="quiet" aria-haspopup="dialog">Account</button>
+    <button id="sample" class="quiet">Try sample data</button>
+    <button id="connect" class="main">Connect ring</button>
+  </div>
+</header>
+<main>
+  <p id="message" class="message" role="status"></p>
+  <p id="announce" class="hidden" role="status"></p>
+  <section class="top" aria-label="Day at a glance">
+    <div class="dial-wrap">
+      <svg id="dial" class="dial" viewBox="0 0 440 440" role="img" aria-labelledby="dial-text"></svg>
+      <div class="dial-centre">
+        <strong id="big">–</strong>
+        <span id="big-label">No readings yet</span>
+        <button id="measure" class="main" hidden>Measure now</button>
+      </div>
+      <p id="dial-text" class="hidden"></p>
+    </div>
+    <div class="side">
+      <div id="intro" class="intro">
+        <h2>Read your ring</h2>
+        <ol>
+          <li>Close the aaboRing app, or turn off Bluetooth on your phone. The ring talks to one device at a time.</li>
+          <li>Keep the ring close and choose <strong>Connect ring</strong>.</li>
+          <li>Choose <strong>Copy history</strong>. The readings also stay on the ring.</li>
+        </ol>
+        <p class="note">Readings go straight from the ring to this browser and are not smoothed or replaced. They stay here unless you create an account.</p>
+      </div>
+      <div id="day-head" class="day-head" hidden>
+        <h2 id="day-title"></h2>
+        <p id="day-about" class="note"></p>
+        <dl id="vitals" class="vitals" aria-label="Newest readings of the day"></dl>
+        <div class="actions">
+          <button id="previous" class="quiet" aria-label="Previous day">Previous</button>
+          <button id="next" class="quiet" aria-label="Next day">Next</button>
+        </div>
+      </div>
+      <dl id="live" class="facts" hidden></dl>
+      <dl id="device" class="facts" hidden></dl>
+      <div class="actions">
+        <button id="sync" class="main" hidden>Copy history</button>
+        <button id="disconnect" class="quiet" hidden>Disconnect</button>
+      </div>
+      <progress id="progress" hidden aria-label="Copying history"></progress>
+      <ul class="legend"><li class="beat">One heart rate reading</li><li class="worn">Worn</li><li class="charging">Charging</li><li class="off">Not worn or no data</li></ul>
+    </div>
+  </section>
+  <section id="day" hidden aria-labelledby="day-title">
+    <div id="views" class="actions views" role="group" aria-label="What to show" hidden>
+      <button id="view-day" class="quiet" aria-pressed="true">Day</button>
+      <button id="view-trends" class="quiet" aria-pressed="false">Trends</button>
+    </div>
+    <div id="trends-view" hidden>
+      <div id="ranges" class="actions" role="group" aria-label="How many days"></div>
+      <div id="trends"></div>
+      <p class="note">Each mark is one day. Hollow marks are days when the ring was worn for under 12 hours. Choose a day to open it.</p>
+    </div>
+    <div id="day-view">
+    <div id="charts"></div>
+    <p id="changes" class="note flagged" hidden></p>
+    <details id="table-wrap"><summary>All readings for this day</summary><div class="scroll" tabindex="0" role="region" aria-label="Readings table"><table id="table"></table></div></details>
+    </div>
+    <div class="actions export">
+      <button id="csv" class="quiet">Save CSV</button>
+      <button id="json" class="quiet">Save JSON</button>
+      <button id="erase" class="quiet">Delete saved readings</button>
+    </div>
+  </section>
+  <details id="log-wrap" hidden><summary>Bluetooth messages</summary><p class="note">These include your health readings, ring address and serial number. Check what you copy before sharing it.</p><pre id="log" tabindex="0"></pre></details>
+</main>
+<dialog id="account-panel" aria-labelledby="account-title">
+  <div class="panel-bar"><h2 id="account-title">Account</h2><button id="account-close" class="quiet">Close</button></div>
+  <p id="account-status" class="message" role="status"></p>
+  <p id="account-about" class="note">You don't need an account. With one, your readings are also stored online, so you can see them in other browsers. They are encrypted here first, and we can't read them. Readings already in this browser are added.</p>
+  <form id="account-form">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" aria-describedby="password-help">
+    <p id="password-help" class="note">At least 12 characters. <strong>Nobody can reset it.</strong> If you forget it, the readings in your account are lost.</p>
+    <div class="actions"><button class="main">Sign in</button><button id="sign-up" type="button" class="quiet">Create account</button></div>
+  </form>
+  <div id="account-in" hidden>
+    <h3>Rings</h3>
+    <dl id="account-rings" class="facts"></dl>
+    <p id="account-none" class="note">No readings yet. Connect a ring and copy its history.</p>
+    <div class="actions">
+      <button id="account-sync" class="main">Sync now</button>
+      <button id="sign-out" class="quiet">Sign out</button>
+      <button id="account-delete" class="quiet">Delete account</button>
+    </div>
+  </div>
+</dialog>
+<footer>
+  <p>Not a medical device. Don't use it to diagnose or treat anything.</p>
+  <p>Unofficial project, not connected with aabo. <button id="any" class="link">My ring isn't listed</button></p>
+</footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
