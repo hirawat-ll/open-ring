@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" class="sand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Sometimes. It depends on whether someone has worked out how your ring talks over Bluetooth. Open source options by brand, and which browsers work.">
+<title>Can you use a smart ring without its app?</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#f7f1e8">
+<link rel="stylesheet" href="/src/guide.css">
+</head>
+<body class="reading">
+<!--header-->
+<main class="wrap">
+<article>
+  <p class="crumbs"><a href="/">Home</a> / <a href="/guides/">Guides</a></p>
+  <h1>Can you use a smart ring without its app?</h1>
+  <p class="lede">Yes, for some rings. A smart ring has no screen, so it needs some app to read it. That can be an independent one, if someone has worked out how your ring talks over Bluetooth.</p>
+<h2>Open source options, by ring</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Open source apps by ring"><table>
+    <thead><tr><th scope="col">Ring</th><th scope="col">Project</th><th scope="col">Runs on</th></tr></thead>
+    <tbody>
+      <tr><td>aaboRing Plus (SR09)</td><td><a href="/">open-ring</a>, this project</td><td>Chrome or Edge</td></tr>
+      <tr><td>Colmi and related rings</td><td><a href="https://gadgetbridge.org/gadgets/wearables/colmi">Gadgetbridge</a></td><td>Android</td></tr>
+      <tr><td>RingConn Gen 2, Gen 3 and Air</td><td><a href="https://github.com/perezjuanj/OpenCircuit/wiki">OpenCircuit</a></td><td>iPhone</td></tr>
+    </tbody>
+  </table></div>
+  <p>We have only tested open-ring. The rest is what each project says about itself, so check its page for your exact model. open-ring plans to support boAt and Ultrahuman rings, but can't read them today.</p>
+  <h2>Will it work in my browser?</h2>
+  <p>Reading a ring from a web page needs a feature called Web Bluetooth.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Web Bluetooth by browser"><table>
+    <thead><tr><th scope="col">Browser</th><th scope="col">Can it reach a ring?</th></tr></thead>
+    <tbody>
+      <tr><td>Chrome or Edge on Windows, Mac or Android</td><td>Yes</td></tr>
+      <tr><td>Safari</td><td>No</td></tr>
+      <tr><td>Firefox</td><td>No</td></tr>
+      <tr><td>Any browser on iPhone or iPad, including Chrome</td><td>No</td></tr>
+    </tbody>
+  </table></div>
+  <h2>What you gain and lose</h2>
+  <ul>
+    <li><strong>You gain</strong> your own copy of the readings, often as a file, and a say in where they go.</li>
+    <li><strong>You may lose</strong> sleep stages and scores. Those are often worked out by the maker's app, not the ring. open-ring has neither.</li>
+    <li><strong>You may still need the official app</strong> to set the ring's clock, change settings or update firmware. open-ring only reads.</li>
+  </ul>
+  <h2>Is it safe for the ring?</h2>
+  <p>Reading is low risk. Writing is not, because rings also accept commands that erase or reset them. open-ring blocks every message that isn't on its read-only list. With other tools, check what they send.</p>
+  <h2>My ring isn't here</h2>
+  <p>Rings with different names often come from the same maker and may talk the same way. See <a href="/rings/">which rings open-ring reads</a> and how to test yours.</p>
+  <p class="note">Updated <time datetime="2026-12-22">22 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+</article>
+</main>
+<!--footer-->
+</body>
+</html>

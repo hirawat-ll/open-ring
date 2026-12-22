@@ -90,7 +90,9 @@ const wide = (dark, [w, h]) => `<div style="background:${dark ? C.night : C.page
   <div class="a" style="left:${h * .115}px;top:${h * .125}px;width:${h * .53}px">${logo(dark)}</div>
   <p class="a" style="left:${h * .12}px;bottom:${h * .25}px;width:${h * .96}px;font-size:${h * .102}px;font-weight:600;line-height:1.04;letter-spacing:-.025em">See what your ring actually recorded.</p>
   <p class="a" style="left:${h * .125}px;bottom:${h * .125}px;font-size:${h * .04}px;color:${dark ? C.mist : C.soft}">Reads a smart ring over Bluetooth, in your browser.</p></div>`;
-await writeFile(at('brand/banner.png'), await shoot(wide(false, [1280, 640]), 1280, 640));
+const banner = await shoot(wide(false, [1280, 640]), 1280, 640);
+await writeFile(at('brand/banner.png'), banner);
+await writeFile(at('public/social.png'), banner); // The picture shown when someone shares a link.
 await writeFile(at('brand/banner-dark.png'), await shoot(wide(true, [1280, 640]), 1280, 640));
 
 const small_print = (color) => `<p style="font-size:25px;line-height:1.45;color:${color}">${URL_TEXT}<br>Tested on one ring: aaboRing Plus (SR09).<br>Unofficial, not connected with aabo. Not a medical device.</p>`;

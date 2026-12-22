@@ -4,5 +4,5 @@
     "types": ["web-bluetooth", "vite/client", "node"], "strict": true, "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true, "noUnusedParameters": true, "exactOptionalPropertyTypes": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "worker", "test", "vite.config.ts", "cloudflare.config.ts"]
+  "include": ["src", "worker", "test", "tools", "vite.config.ts", "cloudflare.config.ts"]
 }

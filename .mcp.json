@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "search-console": {
+      "command": "node",
+      "args": ["tools/search-console/server.ts"],
+      "env": { "SEARCH_CONSOLE_SITE": "https://open-ring.senseai.workers.dev/" }
+    }
+  }
+}
