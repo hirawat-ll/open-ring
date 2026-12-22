@@ -17,6 +17,7 @@ function use(name: string, args: object, reply: (call: Call) => unknown) {
 it('uses 28 final days, counted in Pacific time', () => {
   expect(range({}, now)).toEqual({ startDate: '2026-11-22', endDate: '2026-12-19' });
   expect(range({}, Date.parse('2026-12-22T05:00:00Z')).endDate).toBe('2026-12-18'); // Still the 21st in California.
+  expect(range({ include_fresh: true, days: 2 }, now)).toEqual({ startDate: '2026-12-21', endDate: '2026-12-22' });
   expect(before({ startDate: '2026-11-22', endDate: '2026-12-19' })).toEqual({ startDate: '2026-10-25', endDate: '2026-11-21' });
 });
 it('refuses dates that do not exist or run backwards', () => {

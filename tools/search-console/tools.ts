@@ -22,7 +22,7 @@ export function range(args: Args, now: number): { startDate: string; endDate: st
     return v;
   };
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now);
-  const endDate = args.end_date === undefined ? day(Date.parse(today) - 3 * DAY) : valid(args.end_date, 'end_date');
+  const endDate = args.end_date === undefined ? day(Date.parse(today) - (args.include_fresh ? 0 : 3 * DAY)) : valid(args.end_date, 'end_date');
   const days = args.days === undefined ? 28 : whole(args.days, 'days', 1, 480);
   const startDate = args.start_date === undefined ? day(Date.parse(endDate) - (days - 1) * DAY) : valid(args.start_date, 'start_date');
   if (startDate > endDate) throw new Error('start_date is after end_date.');
@@ -102,13 +102,13 @@ const text = (description: string) => ({ type: 'string', description });
 const site = text('The property: https://example.com/ with the last slash, or sc-domain:example.com. Leave out for the default.');
 const period = {
   days: { type: 'integer', minimum: 1, maximum: 480, description: 'How many days, ending at end_date. Default 28.' },
-  start_date: text('First day, as YYYY-MM-DD. Replaces days.'), end_date: text('Last day, as YYYY-MM-DD, Pacific time. Default: three days ago, when numbers are final.'),
+  start_date: text('First day, as YYYY-MM-DD. Replaces days.'), end_date: text('Last day, as YYYY-MM-DD, Pacific time. Default: three days ago, when numbers are final, or today with include_fresh.'),
 };
 const narrow = {
   type: { type: 'string', enum: TYPES, description: 'Where in Google. Default web.' },
   ai_only: { type: 'boolean', description: 'Only Google\'s generative AI features, such as AI Overviews and AI Mode. Data starts on 18 May 2026. For web, webMultimodal and discover.' },
   filters: { type: 'array', description: 'All must match.', items: { type: 'object', required: ['dimension', 'expression'], properties: { dimension: { type: 'string', enum: DIMENSIONS }, operator: { type: 'string', enum: OPERATORS }, expression: text('For country, three letters such as ind. For device, MOBILE, DESKTOP or TABLET.') } } },
-  include_fresh: { type: 'boolean', description: 'Include the newest numbers, which may still change.' },
+  include_fresh: { type: 'boolean', description: 'Include the last three days, whose numbers may still change.' },
 };
 const schema = (properties: object, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
 

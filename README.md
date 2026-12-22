@@ -44,7 +44,8 @@ Tested on one ring: model SR09, firmware 1.4.4.
 | Live measurement | Read from a real ring |
 | History, HRV records (type `92`) | Read from a real ring |
 | History, oxygen records and older types (`82`, `91`) | From reading the app's code, not yet seen from a ring |
-| Connecting from Chrome or Edge | Not yet confirmed. The ring tests ran the same code through a small Bluetooth bridge, before the latest fixes. |
+| Connecting and copying history in Chrome | Done with a real ring, in December 2026 |
+| Connecting from Edge | Not tried. It uses the same Web Bluetooth feature. |
 | Accounts | Tested with automated tests and a local database, not with a real ring |
 | Sleep stages, workouts, clock setting | Not built |
 

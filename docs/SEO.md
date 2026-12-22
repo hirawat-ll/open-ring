@@ -6,11 +6,11 @@ AEO means answer engine optimisation: being the source an AI assistant quotes. G
 
 ## Where we start
 
-Checked on the live site on 22 December 2026:
+Found on the live site on 22 December 2026, before this work was published:
 
 | Finding | Effect |
 |---|---|
-| The live site is an older build: no landing page, and `/app/` is missing | Search engines see an almost empty app page |
+| The live site was an older build: no landing page, and `/app/` was missing | Search engines saw an almost empty app page |
 | Title "open-ring", with no canonical address, sitemap or link preview | Nothing says what the page is for |
 | Wrong addresses returned JSON | A dead end for people |
 | The site is on `workers.dev` | A borrowed address: moving later means earning trust again |
@@ -41,7 +41,7 @@ First-hand facts nobody else has published: what an SR09 sends, what the app's c
 3. Use a table when comparing things, and link to the evidence.
 4. Never claim more than the app does. No made-up ratings, reviews or medical claims.
 
-## Phase 1: foundations (done in code, not published)
+## Phase 1: foundations (done)
 
 - Titles, descriptions, canonical addresses and link previews on every page
 - `sitemap.xml`, `robots.txt` and `llms.txt`, made by the build from [`src/site.ts`](../src/site.ts)
@@ -58,10 +58,10 @@ First-hand facts nobody else has published: what an SR09 sends, what the app's c
 
 In this order:
 
-1. **Confirm a real ring connects from Chrome or Edge.** Every guide has to say this is unproven. It is the biggest thing holding the pages back. Then remove the notices.
+1. **Done:** a real ring connected from Chrome, and the "Not proven yet" notices are gone.
 2. **Choose the address.** A domain of our own is best bought before launch. Then change `SITE` in `src/site.ts` and the address in `.mcp.json`, redirect the old address, and add the new one to Search Console.
-3. **Publish** by merging to `main`.
-4. In Search Console, submit `sitemap.xml` and ask for indexing of the home page and the three priority 1 guides. Do the same in Bing Webmaster Tools, which can import from Search Console.
+3. **Done:** published by merging to `main`.
+4. **Partly done:** the sitemap is in Search Console and Bing, and the home page is indexed. Google's daily limit stopped the requests for the three priority 1 guides, so ask again.
 5. Set the website link on the GitHub repository.
 
 ## Phase 3: first eight weeks
