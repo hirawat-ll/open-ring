@@ -1,0 +1,27 @@
+{
+  "name": "open-ring",
+  "version": "0.1.0",
+  "description": "Read your aaboRing over Bluetooth in the browser. Unofficial, local-only, open source.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^22.12.0 || ^24.0.0 || >=26.0.0" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/web-bluetooth": "^0.0.22",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "^5.3.1"
+  }
+}

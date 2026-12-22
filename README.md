@@ -1,0 +1,73 @@
+# Open Ring
+
+Read your aaboRing over Bluetooth, in your browser. No account, no cloud, no app install.
+
+- Live heart rate, blood oxygen and heart rate variability
+- Copies the history stored on the ring: heart rate, HRV, oxygen, breathing, skin temperature, steps
+- Shows what the ring sent, without smoothing or made-up values
+- Keeps everything in your browser, with CSV and JSON export
+
+Unofficial, and not connected with aabo. Not a medical device.
+
+## Run it
+
+You need Node.js 22.12 or later (22, 24 or 26), and Chrome or Edge on a computer or Android phone. Safari, Firefox and all iPhone browsers lack Web Bluetooth.
+
+```bash
+npm install
+npm run dev
+```
+
+Open the address it prints and choose **Connect ring**. If the ring isn't in the list, close the aaboRing app or turn off Bluetooth on your phone: the ring talks to one device at a time.
+
+`npm test` runs the tests and `npm run build` makes a static site in `dist/`. Host it over HTTPS, which Web Bluetooth requires.
+
+## What works
+
+Tested on one ring: model SR09, firmware 1.4.4.
+
+| | Status |
+|---|---|
+| Device info, battery, skin temperature | Read from a real ring |
+| Live measurement | Read from a real ring |
+| History, HRV records (type `92`) | Read from a real ring |
+| History, oxygen records and older types (`82`, `91`) | From reading the app's code, not yet seen from a ring |
+| Connecting from Chrome or Edge | Not yet confirmed. The ring tests ran the same code through a small Bluetooth bridge, before the latest fixes. |
+| Sleep stages, workouts, clock setting | Not built |
+
+Newer aabo rings use the same basic messages, but nobody has tried them. See [Adding another ring](docs/ADDING_A_RING.md).
+
+## It only reads
+
+The ring also accepts commands to restart, reset and erase it. This project contains none of them, and `encode()` rejects anything off its short list. Copying history leaves it on the ring, so aaboRing can still sync. aaboRing does erase the ring's history after it syncs, so copy first if you use both.
+
+The built page's security policy stops its scripts from sending data anywhere. It only loads its own files.
+
+## Why values can differ from aaboRing
+
+The Bluetooth library inside aaboRing 3.0.50 changes some history values before storing them. For example, oxygen from 70% to 94% becomes a random number from 95 to 98. We found this by reading the app's code, and have not compared the two apps' screens. See [Findings about the aaboRing app](docs/COMPANY_APP.md), which also covers where the app sends personal data.
+
+Open Ring makes two interpretations of its own. Oxygen values outside 70 to 100 are shown as no reading, because the ring uses them that way. Step totals in older record types are scaled by 2/3, as the library does. The exports include each original message in the `raw` column.
+
+Raw isn't always right, either. Optical sensors do misread, for example by counting each beat twice. That may be why the library lowers high resting heart rates.
+
+## Documentation
+
+| | |
+|---|---|
+| [Ring hardware](docs/HARDWARE.md) | Sensors, Bluetooth services, limits, and how we know |
+| [Bluetooth protocol](docs/PROTOCOL.md) | Every message this project uses |
+| [Adding another ring](docs/ADDING_A_RING.md) | Other models, and how to test and support yours |
+| [Findings about the aaboRing app](docs/COMPANY_APP.md) | Changed readings, erased history, analytics |
+| [Contributing](CONTRIBUTING.md) | Setup and rules, including removing personal data |
+| [AGENTS.md](AGENTS.md) | Instructions for AI coding agents |
+
+## Contributing
+
+Reports from other models and firmware versions help most. **Bluetooth messages contain personal data**, so read [how to remove it](CONTRIBUTING.md#remove-personal-data) before posting any.
+
+## Licence
+
+[MIT](LICENSE). You can use, change and share this freely if you keep the licence notice. It comes with no warranty.
+
+aabo and aaboRing are names of their owner, used here only to say which ring this works with.

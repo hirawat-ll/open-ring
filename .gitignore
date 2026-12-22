@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+*.apk
+*.xapk
+*.dex
+*.log
+.env*
+.claude/
+
+# Exports hold personal health data
+open-ring*.csv
+open-ring*.json
