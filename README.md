@@ -29,7 +29,7 @@ npm run dev
 
 Open the address it prints and choose **Connect ring**. If the ring isn't in the list, close the aaboRing app or turn off Bluetooth on your phone: the ring talks to one device at a time.
 
-`npm test` runs the tests and `npm run build` makes a static site in `dist/`. Host it over HTTPS, which Web Bluetooth requires.
+`npm test` runs the tests and `npm run build` makes a static site in `dist/`. Host it over HTTPS, which Web Bluetooth requires. `npm run deploy` builds it and publishes it to Cloudflare Workers, using `wrangler.jsonc`. It needs a Cloudflare login.
 
 ## What works
 

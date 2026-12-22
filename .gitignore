@@ -11,3 +11,6 @@ dist/
 # Exports hold personal health data
 open-ring*.csv
 open-ring*.json
+
+# Wrangler cache
+.wrangler/
