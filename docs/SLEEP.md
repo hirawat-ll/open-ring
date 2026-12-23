@@ -108,7 +108,7 @@ These prove that the code follows the rules, not that it finds sleep.
 
 1. **Learn what motion means.** Wear the ring for an hour still, an hour sitting and a walk, then leave it on a table for two hours. Also wear it for one night. Continue only if at least 90% of sleeping bins count as still and at least 80% of sitting bins don't.
 2. **Keep a diary for 14 days:** in bed, asleep, awake, up, ring off, and evenings on the sofa. Fill it in before looking at any estimate.
-3. **Compare on your own computer.** Save JSON and run the script on it and the diary. Both files stay outside the repo, and nothing is sent anywhere.
+3. **Compare on your own computer.** Download the full data and run the script on it and the diary. Both files stay outside the repo, and nothing is sent anywhere.
 4. **Tune only `MOTION_SHARE` and `HEART_QUANTILE`,** on the first week. Judge on the second.
 5. **Report** the average and worst error for start and end, missed nights, false periods and nights with no answer. It must also beat simply guessing the first week's usual times.
 

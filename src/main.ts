@@ -320,8 +320,15 @@ button('sample').onclick = async () => {
   if (!sample) { openSample(); return; }
   await loadSaved(); day = null; say(''); render();
 };
-button('csv').onclick = () => save(fileName('csv'), 'text/csv', toCsv(saved));
-button('json').onclick = () => save(fileName('json'), 'application/json', toJson(saved));
+const downloads = $<HTMLDialogElement>('download-panel');
+button('download').onclick = () => {
+  const days = new Set(saved.map((r) => startOfDay(r.time))).size;
+  $('download-about').textContent = `${sample ? 'Sample data' : store ? 'Everything saved in this browser' : 'Everything copied from the ring just now'}: ${saved.length.toLocaleString()} ${saved.length === 1 ? 'reading' : 'readings'} from ${days} ${days === 1 ? 'day' : 'days'}.`;
+  downloads.showModal();
+};
+button('download-close').onclick = () => downloads.close();
+button('csv').onclick = () => { save(fileName('csv'), 'text/csv', toCsv(saved)); downloads.close(); };
+button('json').onclick = () => { save(fileName('json'), 'application/json', toJson(saved)); downloads.close(); };
 button('erase').onclick = async () => {
   if (!sample) {
     const online = await account?.current();

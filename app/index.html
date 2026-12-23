@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Connect an aaboRing over Bluetooth, take a live reading, copy its history and save it as CSV or JSON. Or try it with sample data. No account needed.">
+<meta name="description" content="Connect an aaboRing over Bluetooth, take a live reading, copy its history and download it as CSV or JSON. Or try it with sample data. No account needed.">
 <title>open-ring app: connect your aaboRing</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -79,8 +79,7 @@
     <details id="table-wrap"><summary>All readings for this day</summary><div class="scroll" tabindex="0" role="region" aria-label="Readings table"><table id="table"></table></div></details>
     </div>
     <div class="actions export">
-      <button id="csv" class="quiet">Save CSV</button>
-      <button id="json" class="quiet">Save JSON</button>
+      <button id="download" class="quiet" aria-haspopup="dialog">Download data</button>
       <button id="erase" class="quiet">Delete saved readings</button>
     </div>
   </section>
@@ -122,6 +121,15 @@
       </form>
     </details>
   </div>
+</dialog>
+<dialog id="download-panel" aria-labelledby="download-title">
+  <div class="panel-bar"><h2 id="download-title">Download data</h2><button id="download-close" class="quiet">Close</button></div>
+  <p id="download-about"></p>
+  <div class="choices">
+    <button id="csv" class="quiet"><strong>Spreadsheet</strong><span>CSV, opens in Excel, Numbers or Google Sheets</span></button>
+    <button id="json" class="quiet"><strong>Full data</strong><span>JSON, with every detail, to keep a copy or use in code</span></button>
+  </div>
+  <p class="note">The file holds health data, so think before you share it. It leaves out the ring's Bluetooth address.</p>
 </dialog>
 <footer>
   <p>Not a medical device. Don't use it to diagnose or treat anything.</p>
