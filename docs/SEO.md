@@ -61,8 +61,8 @@ In this order:
 1. **Done:** a real ring connected from Chrome, and the "Not proven yet" notices are gone.
 2. **Decided:** the site stays on `workers.dev` for now (22 December 2026). To move later, change `SITE` in `src/site.ts` and the address in `.mcp.json`, redirect the old address, and add the new one to Search Console.
 3. **Done:** published by merging to `main`.
-4. **Partly done:** the sitemap is in Search Console and Bing, and the home page is indexed. Google's daily limit stopped the requests for the three priority 1 guides, so ask again.
-5. Set the website link on the GitHub repository.
+4. **Done:** the sitemap is in Search Console and Bing, and the home page is indexed. Indexing was requested for the three priority 1 guides on 23 December 2026. Check in Search Console that they are indexed.
+5. **Done:** the GitHub repository links to the site.
 
 ## Phase 3: first eight weeks
 
