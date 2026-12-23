@@ -16,6 +16,7 @@
 <header class="bar">
   <h1><a class="home" href="../" aria-label="open-ring, about this project"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path class="metal" fill-rule="evenodd" d="M12.93 10.15L25.52 4.02A22 28 -26 0 1 50.07 54.35L37.48 60.48A22 28 -26 0 1 12.93 10.15ZM14.91 14.20A17.5 23.5 -26 0 0 35.51 56.44A17.5 23.5 -26 0 0 14.91 14.20Z"/><path class="lit" d="M20.72 15.33A15 21 -26 1 0 38.19 51.16A17.5 23.5 -26 0 1 20.72 15.33Z"/></svg>open-ring</a></h1>
   <div class="actions">
+    <button id="preferences" class="quiet icon" aria-label="Preferences" title="Preferences" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
     <button id="account" class="quiet" aria-haspopup="dialog">Account</button>
     <button id="sample" class="quiet">Try sample data</button>
     <button id="connect" class="main">Connect ring</button>
@@ -48,6 +49,7 @@
         <h2 id="day-title"></h2>
         <p id="day-about" class="note"></p>
         <dl id="vitals" class="vitals" aria-label="Newest readings of the day"></dl>
+        <div id="walk" class="walk body" hidden><p id="walk-text"></p><progress id="walk-bar" aria-labelledby="walk-text"></progress></div>
         <div class="actions">
           <button id="previous" class="quiet" aria-label="Previous day">Previous</button>
           <button id="next" class="quiet" aria-label="Next day">Next</button>
@@ -121,6 +123,26 @@
       </form>
     </details>
   </div>
+</dialog>
+<dialog id="preferences-panel" aria-labelledby="preferences-title">
+  <div class="panel-bar"><h2 id="preferences-title">Preferences</h2><button id="preferences-close" class="quiet">Close</button></div>
+  <p id="preferences-status" class="message" role="status"></p>
+  <form id="preferences-form">
+    <label for="goal">Daily steps goal</label>
+    <input id="goal" type="number" inputmode="numeric" step="1" placeholder="No goal">
+    <div class="pair">
+      <div><label for="temperature-unit">Temperature</label>
+      <select id="temperature-unit"><option value="c">°C</option><option value="f">°F</option></select></div>
+      <div><label for="clock-style">Time</label>
+      <select id="clock-style"><option value="auto">Automatic</option><option value="12">12-hour</option><option value="24">24-hour</option></select></div>
+      <div><label for="distance-unit">Distance</label>
+      <select id="distance-unit"><option value="km">Kilometres</option><option value="mi">Miles</option></select></div>
+      <div><label id="step-length-label" for="step-length">Step length (cm)</label>
+      <input id="step-length" type="number" inputmode="decimal" step="any" placeholder="Not set" aria-describedby="step-length-help"></div>
+    </div>
+    <p id="step-length-help" class="note">The ring counts steps, not distance. Add your step length to see an estimate. To find it, walk 10 steps, measure how far you went and divide by 10.</p>
+    <p class="note">Changes apply at once and are saved in this browser only. Downloads always use °C.</p>
+  </form>
 </dialog>
 <dialog id="download-panel" aria-labelledby="download-title">
   <div class="panel-bar"><h2 id="download-title">Download data</h2><button id="download-close" class="quiet">Close</button></div>

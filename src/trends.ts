@@ -1,4 +1,5 @@
 import { el, hourlySteps, html, nextDay, plotWidth, scale, startOfDay, stretches, type Cursor, type Tint } from './charts';
+import { distanceOf, preferences, temperatureIn, temperatureUnit } from './preferences';
 import type { HistoryRecord } from './rings/types';
 
 /** Days with less wear than this are drawn hollow, because they say less about the whole day. */
@@ -50,10 +51,11 @@ export function summarise(records: (HistoryRecord & { ring?: string })[]): DaySu
 export const daysBetween = (from: number, to: number): number => Math.round((to - from) / 86_400_000);
 
 interface Trend { title: string; about: string; unit: string; value: (d: DaySummary) => number | null; digits?: number; minSpan: number; bars?: boolean; tint: Tint }
-const TRENDS: Trend[] = [
+/** Built for each drawing, because the temperature unit can change. */
+const allTrends = (): Trend[] => [
   { title: 'Low heart rate', about: 'a tenth of readings were this or lower', unit: ' bpm', value: (d) => d.lowHeartRate, minSpan: 15, tint: 'heart' },
   { title: 'Heart rate variability', about: 'middle reading of each day', unit: ' ms', value: (d) => d.hrv, minSpan: 30, tint: 'heart' },
-  { title: 'Skin temperature', about: 'middle reading of each day', unit: ' °C', value: (d) => d.temperature, digits: 1, minSpan: 3, tint: 'body' },
+  { title: 'Skin temperature', about: 'middle reading of each day', unit: ` ${temperatureUnit()}`, value: (d) => (d.temperature === null ? null : temperatureIn(d.temperature)), digits: 1, minSpan: temperatureUnit() === '°F' ? 5 : 3, tint: 'body' },
   { title: 'Steps', about: 'counted each day', unit: '', value: (d) => d.steps, minSpan: 0, bars: true, tint: 'body' },
 ];
 
@@ -66,7 +68,7 @@ export function drawTrends(root: HTMLElement, all: DaySummary[], from: number, c
   const days = new Map<number, DaySummary>();
   for (const d of all) { const i = daysBetween(from, d.day); if (i >= 0 && i < count) days.set(i, d); }
   const date = (i: number, long = false) => new Date(nextDay(from, i)).toLocaleDateString([], { day: 'numeric', month: 'short', ...(long ? { weekday: 'short' } : {}) });
-  const cursors: Cursor[] = [];
+  const cursors: Cursor[] = []; const trends = allTrends();
   let at: number | null = null;
   const point: Cursor = (i) => { at = i; for (const c of cursors) c(i); };
   root.replaceChildren();
@@ -111,16 +113,19 @@ export function drawTrends(root: HTMLElement, all: DaySummary[], from: number, c
     const state = d ? `Worn ${(d.worn / 3_600_000).toFixed(1)} hours` : 'No records';
     time.say(i === null ? `${count} days` : date(i, true), i === null ? `${days.size} with records` : state);
     slider.setAttribute('aria-valuenow', String(i ?? count - 1));
-    slider.setAttribute('aria-valuetext', i === null ? 'All days' : [date(i, true), state, ...TRENDS.flatMap((t) => { const v = d ? t.value(d) : null; return v === null ? [] : [`${t.title} ${text(t, v)}`]; })].join(', '));
+    slider.setAttribute('aria-valuetext', i === null ? 'All days' : [date(i, true), state, ...trends.flatMap((t) => { const v = d ? t.value(d) : null; return v === null ? [] : [`${t.title} ${text(t, v)}`]; })].join(', '));
   });
 
-  for (const t of TRENDS) {
+  for (const t of trends) {
     const points = [...days].sort(([a], [b]) => a - b).flatMap(([i, d]) => { const v = t.value(d); return v === null ? [] : [{ i, v, partial: d.partial }]; });
     if (!points.length) continue;
     const low = Math.min(...points.map((p) => p.v)); const high = Math.max(...points.map((p) => p.v));
     const range = low === high ? text(t, low) : `${text({ ...t, unit: '' }, low)} to ${text(t, high)}`;
-    const { svg, say } = row(t.title, H, `${t.title}, ${t.about}: ${range}`, t.tint);
-    const ticks = t.bars ? scale(0, Math.max(high, 100), 0) : scale(low, high, t.minSpan);
+    // Steps are the only bars, and the only measure with a goal.
+    const goal = t.bars ? preferences().goal : null;
+    const about = goal === null ? t.about : `goal met on ${points.filter((p) => p.v >= goal).length} of ${points.length} days`;
+    const { svg, say } = row(t.title, H, `${t.title}, ${about}: ${range}`, t.tint);
+    const ticks = t.bars ? scale(0, Math.max(high, goal ?? 0, 100), 0) : scale(low, high, t.minSpan);
     const y = (v: number) => TOP + (1 - (v - ticks[0]!) / (ticks.at(-1)! - ticks[0]!)) * (H - TOP - BOTTOM);
     for (const v of ticks) svg.append(el('line', { class: 'grid', x1: LEFT, x2: W - RIGHT, y1: y(v), y2: y(v) }), el('text', { x: LEFT - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'central' }, v.toLocaleString([], { maximumFractionDigits: t.digits ?? 0 })));
     if (t.bars) {
@@ -132,13 +137,15 @@ export function drawTrends(root: HTMLElement, all: DaySummary[], from: number, c
       const r = Math.min(Math.max(pitch * 0.3, 1.6), 4.5);
       for (const p of points) svg.append(el('circle', { class: p.partial ? 'dot partial' : 'dot', cx: x(p.i), cy: y(p.v), r }));
     }
+    if (goal !== null) svg.append(el('line', { class: 'goal', x1: LEFT, x2: W - RIGHT, y1: y(goal), y2: y(goal) }), el('text', { class: 'tag', x: LEFT + 4, y: y(goal) - 5 }, `Goal ${goal.toLocaleString()}`));
     const cross = el('line', { class: 'cross', y1: TOP, y2: H - BOTTOM, visibility: 'hidden' }); svg.append(cross);
     cursors.push((i) => {
       cross.setAttribute('visibility', i === null ? 'hidden' : 'visible');
-      if (i === null) { say(range, t.about); return; }
+      if (i === null) { say(range, about); return; }
       cross.setAttribute('x1', String(x(i))); cross.setAttribute('x2', String(x(i)));
       const p = points.find((one) => one.i === i);
-      if (p) say(text(t, p.v), p.partial ? 'worn under 12 hours' : t.about); else say('No reading', date(i));
+      const extra = p && t.bars ? [goal === null ? null : `${Math.floor(p.v / goal * 100)}% of goal`, distanceOf(p.v)].filter((s) => s !== null).join(', ') : '';
+      if (p) say(text(t, p.v), [extra, p.partial ? 'worn under 12 hours' : extra ? '' : t.about].filter(Boolean).join(', ')); else say('No reading', date(i));
     });
   }
   point(null);

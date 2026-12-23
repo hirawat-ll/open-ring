@@ -12,6 +12,8 @@ import { RingError } from './core/transport';
 import { openRing, ringById, rings } from './rings';
 import type { AppChange, HistoryRecord, Measurement, Ring } from './rings/types';
 import { sampleDays } from './sample';
+import { distanceOf, loadPreferences, preferences, temperatureIn, temperatureUnit } from './preferences';
+import { setUpPreferencesPanel } from './preferences-panel';
 import { RecordStore, StoreBlocked, toCsv, toJson } from './store';
 import { daysBetween, drawTrends, summarise } from './trends';
 
@@ -38,6 +40,8 @@ let cleaning: Ring | null = null;
 const allowSync = () => { button('sync').disabled = ring !== null && ring === cleaning; };
 const packets: string[] = [];
 let redraw = () => {};
+/** Writes the connected ring's details again, in the units chosen now. */
+let showDevice = () => {};
 /** What the middle of the dial says while nobody is pointing at a time. */
 let centre: [string, string] = ['–', 'No readings yet'];
 
@@ -63,6 +67,7 @@ function facts(id: string, rows: [string, string][]): void {
   }));
   $(id).hidden = rows.length === 0;
 }
+const degrees = (celsius: number | null) => (celsius === null ? null : temperatureIn(celsius));
 const or = (v: number | null, unit: string) => (v === null ? 'No reading' : `${v} ${unit}`);
 
 /** What the maker's app would have done to a reading. Shown beside it, never applied. */
@@ -137,7 +142,12 @@ function render(): void {
   };
   $('vitals').replaceChildren(
     ...vital('Variability', 'heart', ' ms', (r) => r.hrv), ...vital('Oxygen', 'breath', '%', (r) => r.spo2), ...vital('Breathing', 'breath', ' a min', (r) => r.respiration),
-    ...vital('Skin', 'body', ' °C', (r) => r.temperature), ...vital('Steps', 'body', '', (r) => r.steps), ...vital('Battery', '', '%', (r) => r.battery));
+    ...vital('Skin', 'body', ` ${temperatureUnit()}`, (r) => degrees(r.temperature)), ...vital('Steps', 'body', '', (r) => r.steps), ...vital('Battery', '', '%', (r) => r.battery));
+  // Uses the steps counted that day, as in the trends. The ring's own total can start before midnight.
+  const counted = summarise(today)[0]?.steps ?? null; const { goal } = preferences(); const far = counted === null ? null : distanceOf(counted);
+  $('walk').hidden = goal === null && far === null;
+  $('walk-text').textContent = counted === null ? 'No steps counted this day' : [goal === null ? `${counted.toLocaleString()} steps this day` : `${counted.toLocaleString()} of ${goal.toLocaleString()} steps`, far].filter((s) => s !== null).join(', ');
+  const bar = $<HTMLProgressElement>('walk-bar'); bar.hidden = goal === null || counted === null; bar.max = goal ?? 1; bar.value = Math.min(counted ?? 0, bar.max);
   button('previous').hidden = button('next').hidden = days.length < 2;
   const note = (r: HistoryRecord, field: AppChange['field']) => {
     const owner = r as HistoryRecord & { model: string }; const change = changes(owner).find((c) => c.field === field);
@@ -160,7 +170,7 @@ function render(): void {
   const tbody = document.createElement('tbody');
   const t = (v: number | null, unit = '') => (v === null ? '' : `${v}${unit}`);
   tbody.append(...today.toReversed().map((r) => row('td', [
-    clock(r.time), t(r.heartRate), t(r.hrv, ' ms'), t(r.spo2, '%'), t(r.respiration), t(r.temperature, ' °C'), t(r.steps), t(r.battery, '%'),
+    clock(r.time), t(r.heartRate), t(r.hrv, ' ms'), t(r.spo2, '%'), t(r.respiration), t(degrees(r.temperature), ` ${temperatureUnit()}`), t(r.steps), t(r.battery, '%'),
     r.charging ? 'Charging' : r.workout ? 'Workout' : r.worn ? 'Worn' : 'Not worn',
     changes(r).map((c) => `${{ spo2: 'oxygen', heartRate: 'heart rate', worn: 'state' }[c.field]} as ${c.becomes}`).join(', '),
   ])));
@@ -220,13 +230,13 @@ async function start(anyName = false): Promise<void> {
     // The nameless fallback must not relabel readings already saved from a known model.
     model = definition.names.length ? definition.id : saved.find((r) => r.ring === ringId)?.model ?? definition.id;
     if (ring !== client) return;
-    facts('device', [
+    showDevice = () => facts('device', [
       ['Ring', [link.name, info?.color?.toLowerCase(), info?.size ? `size ${info.size}` : ''].filter(Boolean).join(', ')],
       ...(battery ? [['Battery', `${battery.percent === null ? or(battery.millivolts, 'mV') : `${battery.percent}%`}${battery.charging ? ', charging' : ''}`] as [string, string]] : []),
-      ...(temperature === undefined ? [] : [['Skin temperature', or(temperature, '°C')] as [string, string]]),
+      ...(temperature === undefined ? [] : [['Skin temperature', or(degrees(temperature), temperatureUnit())] as [string, string]]),
       ...(info?.firmware ? [['Firmware', info.firmware] as [string, string]] : []),
     ]);
-    connected(true);
+    showDevice(); connected(true);
     const notice = [
       definition.tested ? '' : 'Nobody has tested this ring with open-ring, so readings may be wrong. Compare them with the official app.',
       missing.length ? `The ring did not answer when asked for: ${missing.join(', ')}.` : '',
@@ -358,6 +368,8 @@ function savedRings(): [string, string][] {
   });
 }
 
+loadPreferences();
+setUpPreferencesPanel(() => { if (ring) showDevice(); render(); });
 try {
   store = await RecordStore.open(); await loadSaved();
   account = new Account(store);

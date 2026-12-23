@@ -11,6 +11,7 @@ Read your aaboRing over Bluetooth, in your browser. No app install, and no accou
 - Copies the history stored on the ring as soon as it connects: heart rate, HRV, oxygen, breathing, skin temperature, steps
 - Shows what the ring sent, without smoothing or made-up values
 - Shows trends across weeks: low heart rate, HRV, skin temperature and steps for each day
+- Lets you choose a steps goal, °C or °F, km or miles, and a 12 or 24-hour clock
 - Marks each reading that the official app's code would change
 - Keeps everything in your browser, with CSV and JSON export
 - Optional account that stores an encrypted copy, to see your readings in other browsers
@@ -73,7 +74,7 @@ The built page's security policy blocks requests to every other site, blocks for
 
 The Bluetooth library inside aaboRing 3.0.50 changes some history values before storing them. For example, oxygen from 70% to 94% becomes a random number from 95 to 98. We found this by reading the app's code, and have not compared the two apps' screens. See [Findings about the aaboRing app](docs/COMPANY_APP.md), which also covers where its code sends personal data.
 
-open-ring makes two interpretations of its own. Oxygen values outside 70 to 100 are shown as no reading, because the ring uses them that way. Step totals in older record types are scaled by 2/3, as the library does. The exports include each original message in the `raw` column.
+open-ring makes two interpretations of its own. Oxygen values outside 70 to 100 are shown as no reading, because the ring uses them that way. Step totals in older record types are scaled by 2/3, as the library does. Distance is an estimate: the steps the ring counted, times the step length you enter. Without a step length, no distance is shown. The exports include each original message in the `raw` column.
 
 Raw isn't always right, either. Optical sensors do misread, for example by counting each beat twice. That may be why the library lowers high resting heart rates.
 

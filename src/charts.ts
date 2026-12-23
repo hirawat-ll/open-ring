@@ -1,10 +1,11 @@
+import { hours as hourStyle, temperatureIn, temperatureUnit } from './preferences';
 import type { HistoryRecord } from './rings/types';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const startOfDay = (t: number): number => new Date(t).setHours(0, 0, 0, 0);
 export const nextDay = (t: number, by = 1): number => { const d = new Date(t); d.setDate(d.getDate() + by); return d.setHours(0, 0, 0, 0); };
-export const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const hourName = (t: number): string => new Date(t).toLocaleTimeString([], { hour: 'numeric' });
+export const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...hourStyle() });
+const hourName = (t: number): string => new Date(t).toLocaleTimeString([], { hour: 'numeric', ...hourStyle() });
 
 /** Points a drawing at a time, or at nothing. */
 export type Cursor = (t: number | null) => void;
@@ -126,11 +127,12 @@ export type Tint = 'heart' | 'breath' | 'body';
 /** The room for a drawing inside a card. Matches the padding of `.chart` in base.css. */
 export const plotWidth = (root: HTMLElement, wide: boolean): number => Math.max(root.clientWidth - (wide ? 44 + 212 : 28), 230);
 interface Series { title: string; unit: string; value: (r: HistoryRecord) => number | null; digits?: number; minSpan: number; cap?: number; form?: 'dots'; field?: Field; tint: Tint }
-const SERIES: Series[] = [
+/** Built for each drawing, because the temperature unit can change. */
+const allSeries = (): Series[] => [
   { title: 'Heart rate', unit: 'bpm', value: (r) => r.heartRate, minSpan: 30, field: 'heartRate', tint: 'heart' },
   { title: 'Heart rate variability', unit: 'ms', value: (r) => r.hrv, minSpan: 30, tint: 'heart' },
   { title: 'Blood oxygen', unit: '%', value: (r) => r.spo2, minSpan: 8, cap: 100, form: 'dots', field: 'spo2', tint: 'breath' },
-  { title: 'Skin temperature', unit: '°C', value: (r) => r.temperature, digits: 1, minSpan: 3, tint: 'body' },
+  { title: 'Skin temperature', unit: temperatureUnit(), value: (r) => (r.temperature === null ? null : temperatureIn(r.temperature)), digits: 1, minSpan: temperatureUnit() === '°F' ? 5 : 3, tint: 'body' },
   { title: 'Breathing rate', unit: 'a minute', value: (r) => r.respiration, minSpan: 8, tint: 'breath' },
 ];
 
@@ -148,7 +150,7 @@ export function drawCharts(root: HTMLElement, records: HistoryRecord[], day: num
   const x = (t: number) => LEFT + ((t - day) / (end - day)) * (W - LEFT - RIGHT);
   const states = stretches(records, end);
   const quarters = [0, 6, 12, 18, 24].map((h) => (h === 24 ? end : new Date(day).setHours(h)));
-  const cursors: Cursor[] = [];
+  const cursors: Cursor[] = []; const series = allSeries();
   root.replaceChildren();
 
   const follow = (svg: SVGSVGElement) => {
@@ -204,10 +206,10 @@ export function drawCharts(root: HTMLElement, records: HistoryRecord[], day: num
     time.say(t === null ? 'Whole day' : clock(r?.time ?? t), t === null ? `${records.length} records` : state);
     if (t !== null) pointer.setAttribute('d', `M${x(t)} 36l5 8h-10z`);
     slider.setAttribute('aria-valuenow', String(Math.max(at, 0)));
-    slider.setAttribute('aria-valuetext', r ? [clock(r.time), state, ...SERIES.flatMap((s) => { const v = s.value(r); return v === null ? [] : [`${s.title} ${v} ${s.unit}`]; })].join(', ') : 'Whole day');
+    slider.setAttribute('aria-valuetext', r ? [clock(r.time), state, ...series.flatMap((s) => { const v = s.value(r); return v === null ? [] : [`${s.title} ${v} ${s.unit}`]; })].join(', ') : 'Whole day');
   });
 
-  for (const s of SERIES) {
+  for (const s of series) {
     const points = records.flatMap((r) => { const v = s.value(r); return v === null ? [] : [{ time: r.time, v, note: s.field ? note(r, s.field) : null }]; });
     if (!points.length) continue;
     const digits = s.digits ?? 0; const number = (v: number) => v.toFixed(digits); const unit = s.unit === '%' ? '%' : ` ${s.unit}`;

@@ -15,6 +15,7 @@ h3 { font-size: 1.05rem; font-weight: 500; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; margin: 0; }
 .facts dt { color: var(--soft); } .facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 progress { width: 100%; accent-color: var(--ink); }
+.walk { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 82%, transparent); } .walk p { margin: 0; } .walk progress { display: block; margin-top: 8px; accent-color: var(--tint); }
 .flagged { margin-top: 14px; }
 .flagged::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 8px; border: 1.5px solid var(--ink); border-radius: 50%; vertical-align: -2px; }
 details { margin-top: 18px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; display: list-item; align-content: center; }
@@ -29,14 +30,17 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .panel-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; } .panel-bar h2 { overflow-wrap: anywhere; min-width: 0; }
 .choices { display: grid; gap: 10px; margin-block: 16px; } .choices button { flex-direction: column; align-items: flex-start; padding: 12px 18px; border-radius: 14px; text-align: left; } .choices span { color: var(--soft); font-weight: 400; font-size: .92rem; }
 dialog label { display: block; font-weight: 600; margin-bottom: 4px; }
-dialog input { display: block; width: 100%; min-height: 44px; margin-bottom: 14px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--metal); border-radius: 10px; }
+dialog :is(input, select) { display: block; width: 100%; min-height: 44px; margin-bottom: 14px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--metal); border-radius: 10px; }
+dialog .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: end; } dialog .note + .note { margin-top: 10px; }
 dialog input:read-only { background: transparent; }
 dialog .facts { grid-template-columns: 1fr; gap: 0; margin-block: 8px 20px; } dialog .facts dd { margin-bottom: 8px; }
 footer { color: var(--soft); font-size: .92rem; padding-block: 28px 40px; } footer p { margin: 0 0 4px; }
 @media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); gap: 28px; } .dial-wrap { max-width: 440px; } }
-@media (max-width: 480px) { .bar, main, footer { padding-inline: 16px; } #big { font-size: 4rem; } #big-label { max-width: 8em; } .day-head h2 { font-size: 2.6rem; } .vitals div { padding: 12px; } .vitals dd { font-size: 1.1rem; } .bar .actions { display: contents; } .bar h1 { margin-right: auto; } .bar button:not(#account) { flex: 1 1 40%; padding-inline: 10px; white-space: nowrap; } }
+@media (max-width: 480px) { .bar, main, footer { padding-inline: 16px; } #big { font-size: 4rem; } #big-label { max-width: 8em; } .day-head h2 { font-size: 2.6rem; } .vitals div { padding: 12px; } .vitals dd { font-size: 1.1rem; } .bar .actions { display: contents; } .bar h1 { margin-right: auto; } .bar button:not(#account, .icon) { flex: 1 1 40%; padding-inline: 10px; white-space: nowrap; } }
 .views { padding-block: 16px 12px; }
 #ranges { padding-bottom: 4px; } #trends { margin-bottom: 14px; }
 .actions button[aria-pressed=true] { background: var(--button); border-color: var(--button); color: var(--button-ink); }
+button.icon { width: 44px; padding: 0; } .icon svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.plot .goal { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 4; }
 #trends .chart svg { cursor: pointer; }
 .chart .partial { fill: var(--panel); stroke: var(--tint); stroke-width: 1.5; }
