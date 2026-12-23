@@ -108,6 +108,19 @@
       <button id="sign-out" class="quiet">Sign out</button>
       <button id="account-delete" class="quiet">Delete account</button>
     </div>
+    <details id="password-change"><summary>Change password</summary>
+      <form id="password-form">
+        <input id="password-user" name="username" autocomplete="username" readonly hidden>
+        <label for="password-now">Current password</label>
+        <input id="password-now" type="password" autocomplete="current-password" required>
+        <label for="password-new">New password</label>
+        <input id="password-new" type="password" autocomplete="new-password" required minlength="12" aria-describedby="password-new-help">
+        <label for="password-again">New password again</label>
+        <input id="password-again" type="password" autocomplete="new-password" required minlength="12">
+        <p id="password-new-help" class="note">At least 12 characters. <strong>Nobody can reset it.</strong> Your readings stay as they are. Other browsers have to sign in again.</p>
+        <div class="actions"><button class="main">Change password</button></div>
+      </form>
+    </details>
   </div>
 </dialog>
 <footer>

@@ -15,14 +15,24 @@ Cloudflare runs the server and handles your IP address, as it does for the page 
 
 This protects stored readings if the database leaks. It can't protect you from whoever runs the site, because they could change the page's code. If that matters to you, host your own copy or don't use an account.
 
-**Nobody can reset a password.** It unlocks the readings, so losing it means losing what is stored. There is no way to change a password yet either.
+**Nobody can reset a password.** It unlocks the readings, so losing it means losing what is stored. You can change it while you know the current one.
+
+## Changing the password
+
+Sign in, choose your username, then **Change password**. You need the current password.
+
+- The readings are not encrypted again. They are locked with a random data key, and only the server's encrypted copy of that key is replaced.
+- The old password stops working, and every other browser has to sign in again. Those browsers keep their readings.
+- If the connection drops at the wrong moment, the page says it couldn't confirm the change. Try the new password first, then the old one.
+- The data key stays the same. If someone had your old password and already copied your encrypted key, changing the password doesn't lock them out of that copy. Database backups also keep the old encrypted key for up to 7 days.
 
 ## How it works
 
 1. The browser stretches the password with PBKDF2 (600,000 rounds), then splits the result into two keys. One proves who you are. The server stores only its SHA-256 hash.
 2. The other key encrypts a random data key. The server stores that encrypted key and returns it when you sign in.
 3. The data key encrypts batches of up to 500 readings (gzip, then AES-GCM). The browser keeps this key in a form that page code can use but not read out.
-4. To sync, the browser fetches batches it hasn't seen, then uploads the readings that aren't in the account yet.
+4. To change the password, the browser fetches the encrypted data key with the current password, unlocks it, and encrypts it for the new one. The server swaps it only if the current password was right, and ends every earlier sign-in.
+5. To sync, the browser fetches batches it hasn't seen, then uploads the readings that aren't in the account yet.
 
 The code is in [`src/vault.ts`](../src/vault.ts), [`src/account.ts`](../src/account.ts) and [`worker/index.ts`](../worker/index.ts).
 
@@ -32,6 +42,7 @@ The code is in [`src/vault.ts`](../src/vault.ts), [`src/account.ts`](../src/acco
 |---|---|---|---|
 | Sign in or create account | Adds its readings to the account | Gains them | Get them at their next sync |
 | Sign out | Uploads what is left, then deletes its readings | No change | No change |
+| Change password | No change | Same readings, new password | Must sign in again |
 | Delete saved readings | Deleted | Deleted | Keep their copies |
 | Delete account | Kept | Deleted | Keep their copies |
 

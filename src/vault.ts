@@ -43,6 +43,8 @@ async function decrypt(key: CryptoKey, sealed: string): Promise<Bytes> {
 
 /** A new data key, encrypted for storage on the server. */
 export const newWrappedKey = (wrap: CryptoKey): Promise<string> => encrypt(wrap, crypto.getRandomValues(new Uint8Array(32)));
+/** The same data key, encrypted for a new password. What it has already encrypted stays readable. */
+export const rewrapKey = async (from: CryptoKey, to: CryptoKey, wrapped: string): Promise<string> => encrypt(to, await decrypt(from, wrapped));
 /** The key can be used by this browser but not read out of it. */
 export const unwrapKey = async (wrap: CryptoKey, wrapped: string): Promise<CryptoKey> =>
   crypto.subtle.importKey('raw', await decrypt(wrap, wrapped), 'AES-GCM', false, ['encrypt', 'decrypt']);

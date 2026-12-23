@@ -103,6 +103,73 @@ it('refuses a taken name, a wrong password, a short password and too many tries'
   await expect(b.account.signIn('sam', PASSWORD)).rejects.toThrow('Too many tries');
 });
 
+const NEW = 'a different long password';
+
+it('changes the password: the old one fails, the new one works, and existing readings still open', async () => {
+  const a = await browser(); const b = await browser(); const c = await browser();
+  await a.store.save('r1', 'sr09', day);
+  await a.account.signUp('sam', PASSWORD); await a.account.sync();
+  await b.account.signIn('sam', PASSWORD); await b.account.sync();
+  const stored = () => env.DB.prepare('SELECT id, data FROM batches').all().then((r) => r.results);
+  const before = await stored();
+
+  await a.account.changePassword(PASSWORD, NEW);
+  expect(await stored()).toEqual(before); // Only the key was encrypted again.
+  await expect(c.account.signIn('sam', PASSWORD)).rejects.toThrow('Wrong username or password');
+  await c.account.signIn('sam', NEW);
+  expect(await c.account.sync()).toEqual({ received: day.length, sent: 0 });
+  expect(await c.store.all()).toEqual(await a.store.all());
+
+  // The browser that changed it stays signed in, and what it adds opens elsewhere.
+  await a.store.save('r2', 'sr09', day.slice(0, 3));
+  expect(await a.account.sync()).toEqual({ received: 0, sent: 3 });
+  expect((await c.account.sync()).received).toBe(3);
+
+  // Other browsers are signed out but keep their readings.
+  await expect(b.account.sync()).rejects.toThrow('expired');
+  expect(await b.store.all()).toHaveLength(day.length);
+  await b.account.signIn('sam', NEW);
+  expect((await b.account.sync()).received).toBe(3);
+
+  const sent = a.calls.map((x) => x.path + x.body).join('\n');
+  for (const secret of [PASSWORD, NEW]) expect(sent).not.toContain(secret);
+});
+
+it('changes nothing when the current password is wrong or the new one is unsuitable', async () => {
+  const a = await browser(); const b = await browser();
+  await expect(a.account.changePassword(PASSWORD, NEW)).rejects.toThrow('Sign in before');
+  await a.account.signUp('sam', PASSWORD); await b.account.signUp('kim', PASSWORD);
+  const users = () => env.DB.prepare('SELECT * FROM users').all().then((r) => r.results);
+  const before = await users();
+  await expect(a.account.changePassword('wrong password!', NEW)).rejects.toThrow("isn't your current password");
+  await expect(a.account.changePassword(PASSWORD, 'short')).rejects.toThrow('12 characters');
+  await expect(a.account.changePassword(PASSWORD, PASSWORD)).rejects.toThrow('same');
+  // Being signed in is not enough: the server checks the current password itself.
+  const key = 'A'.repeat(44);
+  const change = JSON.stringify({ auth: key, newAuth: key, wrappedKey: key });
+  const status = async (cookie: string) => (await worker.fetch(request('/api/password', 'POST', change, cookie), env)).status;
+  expect([await status(a.cookie), await status('')]).toEqual([403, 401]);
+  allowed = false;
+  expect(await status(a.cookie)).toBe(429);
+  allowed = true;
+  expect(await users()).toEqual(before);
+  await a.account.sync(); await b.account.sync(); // Both are still signed in.
+});
+
+it('says so when it cannot tell whether the password changed', async () => {
+  const a = await browser();
+  await a.account.signUp('sam', PASSWORD);
+  const { fetch } = worker;
+  const lost = vi.spyOn(worker, 'fetch').mockImplementation(async (r, e) => {
+    const response = await fetch(r, e);
+    if (r.url.endsWith('/api/password')) throw new TypeError('connection lost');
+    return response;
+  });
+  try { await expect(a.account.changePassword(PASSWORD, NEW)).rejects.toThrow('may already work'); } finally { lost.mockRestore(); }
+  await expect(a.account.sync()).rejects.toThrow('expired');
+  await a.account.signIn('sam', NEW);
+});
+
 it('keeps accounts apart', async () => {
   const a = await browser(); const b = await browser();
   await a.store.save('r1', 'sr09', day);
