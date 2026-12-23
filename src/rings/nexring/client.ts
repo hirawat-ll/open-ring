@@ -1,16 +1,16 @@
 import { Session, type Packet } from '../../core/session';
 import type { Transport } from '../../core/transport';
-import type { Battery, DeviceInfo, HistoryRecord, HistoryResult, Measurement, Ring } from '../types';
+import type { Battery, ClearOutcome, DeviceInfo, HistoryRecord, HistoryResult, Measurement, Ring } from '../types';
 import {
   Command, Reply, codec, encode, isHistory, parseBattery, parseDeviceInfo, parseHistory, parseHistoryRange,
   parseMeasurement, parseSerialNumber, parseTemperature,
 } from './protocol';
 
 export class NexRing implements Ring {
-  private session: Session;
+  protected session: Session;
   private stopMeasuring: (() => void) | null = null;
 
-  constructor(transport: Transport, private timing = { reply: 5000, quiet: 5000, measure: 60000 }) {
+  constructor(transport: Transport, protected timing = { reply: 5000, quiet: 5000, measure: 60000, erase: 1000 }) {
     this.session = new Session(transport, codec);
   }
 
@@ -39,7 +39,7 @@ export class NexRing implements Ring {
     return this.ask(Command.Temperature, Reply.Temperature, parseTemperature);
   }
 
-  /** Copies stored records. The ring keeps its copy, so the official app can still sync them. */
+  /** Copies stored records. The ring keeps its copy. */
   history(onProgress: (received: number, expected: number) => void = () => {}): Promise<HistoryResult> {
     return this.session.exclusive(async () => {
       const range = await this.exchange(Command.HistoryRange, [1], Reply.HistoryRange, parseHistoryRange);
@@ -108,7 +108,39 @@ export class NexRing implements Ring {
     return this.session.exclusive(() => this.exchange(command, [], reply, parse));
   }
   /** Reply parsers may return null, but never undefined, which means "not mine". */
-  private exchange<T>(command: Command, data: number[], reply: number, parse: (f: Uint8Array) => T): Promise<T> {
+  protected exchange<T>(command: Command, data: number[], reply: number, parse: (f: Uint8Array) => T): Promise<T> {
     return this.session.request<T>(encode(command, data), this.timing.reply, (frame) => (frame[1] === reply ? parse(frame) : undefined));
+  }
+}
+
+/** For models where erasing history is allowed. */
+export class ClearableNexRing extends NexRing {
+  clearHistory(copied: HistoryRecord[], whenSaved: (erase: () => Promise<void>) => Promise<void>): Promise<ClearOutcome> {
+    return this.session.exclusive(async () => {
+      const range = () => this.exchange(Command.HistoryRange, [1], Reply.HistoryRange, parseHistoryRange);
+      const last = copied.reduce((id, r) => Math.max(id, r.id), 0);
+      let outcome = 'refused' as ClearOutcome;
+      await whenSaved(async () => {
+        // The command takes no range, so a record stored since the copy would be lost with the rest.
+        const now = await range();
+        if (!now.count) outcome = 'empty';
+        else if (now.count !== copied.length || now.lastId !== last) outcome = 'changed';
+        else {
+          // Set first: a write that fails may still have reached the ring.
+          outcome = 'unconfirmed';
+          await this.session.send(encode(Command.ClearHistory)).catch(() => {});
+        }
+      });
+      if (outcome !== 'unconfirmed') return outcome;
+      // Nobody has seen this command's reply, so believe the record count instead.
+      let answered = false;
+      for (let tries = 3; tries && !this.session.closed; tries--) {
+        await new Promise((r) => setTimeout(r, this.timing.erase));
+        const now = await range().catch(() => null);
+        if (now && now.count < copied.length) return 'cleared';
+        answered ||= now !== null;
+      }
+      return answered ? 'kept' : 'unconfirmed';
+    });
   }
 }

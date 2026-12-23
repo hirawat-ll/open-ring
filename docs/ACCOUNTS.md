@@ -35,7 +35,23 @@ The code is in [`src/vault.ts`](../src/vault.ts), [`src/account.ts`](../src/acco
 | Delete saved readings | Deleted | Deleted | Keep their copies |
 | Delete account | Kept | Deleted | Keep their copies |
 
-It syncs when the page opens, after **Copy history**, and when you choose **Sync now**. A sign-in lasts 90 days.
+It syncs when the page opens, after each copy from the ring (which starts when a ring connects), and when you choose **Sync now**. A sign-in lasts 90 days.
+
+## Clearing the ring
+
+If you are signed in, open-ring erases the ring's stored history after each copy, to make room. This can't be undone, so it happens only when all of these are true:
+
+1. The ring is a tested model, and every record it said it had arrived.
+2. The readings were uploaded. The browser then fetches them back, unlocks them and finds an exact copy of each one.
+3. The ring still holds the same number of records and the same last record. The erase command removes everything, so anything newer would be lost.
+
+Deleting readings and signing out wait while the last checks and the erase run, in every tab.
+
+If any check fails, the ring keeps its history and the next copy tries again. If another browser has deleted these readings from your account, they are not uploaded a second time, so the ring keeps its history until you sign out and in again. If you sign in after copying, choose **Copy history** to clear the ring.
+
+After this, your account and this browser hold the only copies, and the official app can't sync those readings. To keep history on the ring, stay signed out.
+
+Tested with a simulated ring. The erase command has not been tried on a real one.
 
 Cloudflare's D1 can restore a free database to any point in the last 7 days, so deleted data can be recovered by the site's owner for that long. It is still encrypted.
 

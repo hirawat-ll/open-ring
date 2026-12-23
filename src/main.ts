@@ -4,6 +4,7 @@ import './base.css';
 import './style.css';
 import { Account } from './account';
 import { setUpAccountPanel } from './account-panel';
+import { cleanUp } from './clean-up';
 import { clock, drawCharts, drawDial, nearest, nextDay, spacing, startOfDay, type Cursor } from './charts';
 import { connect, isSupported } from './core/bluetooth';
 import type { Packet } from './core/session';
@@ -32,6 +33,9 @@ let view: 'day' | 'trends' = 'day';
 let range: number | null = null;
 let stop: AbortController | null = null;
 let connecting = false;
+/** The ring whose last copy is still being saved online and then cleared. Copying again has to wait. */
+let cleaning: Ring | null = null;
+const allowSync = () => { button('sync').disabled = ring !== null && ring === cleaning; };
 const packets: string[] = [];
 let redraw = () => {};
 /** What the middle of the dial says while nobody is pointing at a time. */
@@ -223,11 +227,13 @@ async function start(anyName = false): Promise<void> {
       ...(info?.firmware ? [['Firmware', info.firmware] as [string, string]] : []),
     ]);
     connected(true);
-    say([
+    const notice = [
       definition.tested ? '' : 'Nobody has tested this ring with open-ring, so readings may be wrong. Compare them with the official app.',
       missing.length ? `The ring did not answer when asked for: ${missing.join(', ')}.` : '',
-    ].filter(Boolean).join(' ')); render(); announce(`Connected to ${link.name}.`);
-    button(client.history ? 'sync' : 'disconnect').focus();
+    ].filter(Boolean).join(' ');
+    say(notice); render(); announce(`Connected to ${link.name}.`);
+    button('disconnect').focus();
+    void sync(notice);
   } catch (e) {
     if (ring === client) ring = null;
     void client?.close();
@@ -237,26 +243,36 @@ async function start(anyName = false): Promise<void> {
   }
 }
 
-async function sync(): Promise<void> {
+/** Copies the ring's history. Runs by itself after connecting, so `notice` keeps what connecting had to say on screen. */
+async function sync(notice = ''): Promise<void> {
   const client = ring; if (!client?.history) return;
+  const from = ringId; const as = model;
+  const tell = (text: string) => say([notice, text].filter(Boolean).join(' '));
   const bar = $<HTMLProgressElement>('progress');
   button('sync').disabled = button('measure').disabled = true;
-  bar.removeAttribute('value'); bar.hidden = false; say('Copying history from the ring…');
+  bar.removeAttribute('value'); bar.hidden = false; tell('Copying history from the ring…');
   try {
     const result = await client.history((n, of) => { bar.max = of; bar.value = n; });
     let added = 0;
-    if (store) { added = await store.save(ringId, model, result.records); await loadSaved(); }
-    else { saved = result.records.map((r) => ({ ...r, model })); added = result.records.length; }
+    if (store) { added = await store.save(from, as, result.records); await loadSaved(); }
+    else { saved = result.records.map((r) => ({ ...r, model: as })); added = result.records.length; }
     day = null; render();
     const newest = result.records.at(-1);
-    say(result.expected === 0 ? 'The ring has no stored readings. The official app may clear them after it syncs, so wear the ring for a while and try again.'
+    tell(result.expected === 0 ? saved.some((r) => r.ring === from) ? 'Nothing new on the ring.' : 'The ring has no stored readings. The official app may clear them after it syncs, so wear the ring for a while and try again.'
       : !result.complete ? `Copied ${result.records.length} of ${result.expected} readings before the ring stopped sending. Copy again to get the rest.`
       : newest && newest.time > Date.now() + 120_000 ? `Copied ${added} new readings, but the ring's clock is ahead of this device, so times may be wrong.`
-      : added === 0 ? 'Already up to date. Nothing new on the ring.' : `Copied ${added} new ${added === 1 ? 'reading' : 'readings'}. They are still on the ring too.`);
+      : added === 0 ? 'Already up to date. Nothing new on the ring.' : `Copied ${added} new ${added === 1 ? 'reading' : 'readings'}.`);
     const shown = $('message').textContent;
-    void saveOnline().then((outcome) => { if (outcome && $('message').textContent === shown) say(`${shown} ${outcome}`); });
-  } catch (e) { if (ring === client) say(explain(e)); } finally {
-    bar.hidden = true; button('sync').disabled = button('measure').disabled = false;
+    cleaning = client;
+    void saveOnline().then(async (outcome) => {
+      const saying = [shown, outcome].filter(Boolean).join(' ');
+      if ($('message').textContent === shown) say(saying);
+      const { text, erased } = await cleanUp(client, account, from, result);
+      // An erase is worth saying even after disconnecting, or if something else is on screen by now.
+      if (text && (ring === client || (erased && !ring))) say($('message').textContent === saying ? `${saying} ${text}` : text);
+    }).finally(() => { if (cleaning === client) cleaning = null; if (!stop) allowSync(); });
+  } catch (e) { if (ring === client) tell(explain(e)); } finally {
+    bar.hidden = true; button('measure').disabled = false; allowSync();
   }
 }
 
@@ -271,7 +287,7 @@ async function measure(): Promise<void> {
     result = await client.measure(() => {}, control.signal);
     if (!result && !control.signal.aborted) say("Couldn't get a steady reading. Check the ring fits snugly with the sensors on your palm side, then try again.");
   } catch (e) { if (ring === client) say(explain(e)); } finally {
-    stop = null; button('measure').textContent = 'Measure now'; button('sync').disabled = false;
+    stop = null; button('measure').textContent = 'Measure now'; allowSync();
   }
   render();
   if (result) {

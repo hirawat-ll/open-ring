@@ -39,11 +39,14 @@ Most commands also get an acknowledgement, type `80`: byte 2 is the command, and
 | `07` Skin temperature | | `85` | Seen |
 | `0C` History range | `01` | `81` | Seen |
 | `0D` Read history | `01` for everything | `82`, `91` or `92` per record | Seen |
+| `0E` Erase history | none, all zeros | `80` | Read |
 | `0F` Device info | | `87` | Seen |
 | `10` Serial number | | `88` | Seen |
 | `11` Battery | | `86` | Seen |
 
-**These change or erase things and are not in this project (all Read):** `03`, `16` and `3C` change measurement settings, `04` sets the clock, `08` shuts down, `09` restarts, `0A` factory resets, `0E` erases history, `14` writes the serial number, `15` binds the ring to an account.
+**`0E` can't be undone.** open-ring sends it only as described in [Accounts](ACCOUNTS.md#clearing-the-ring). The message is `FE 0E`, 17 zero bytes, then `F0`. It takes no record range. We read this in [a public copy of the ring maker's own SDK](https://github.com/geoyang/nexRing) from 2023, and nobody has sent it to a ring for this project. We don't know whether it also resets the step counter or record IDs, or how long it takes.
+
+**These change things and are not in this project (all Read):** `03`, `16` and `3C` change measurement settings, `04` sets the clock, `08` shuts down, `09` restarts, `0A` factory resets, `14` writes the serial number, `15` binds the ring to an account.
 
 The app also has a vendor authentication exchange (`1B`, `1C`). The ring tested answers every command above without it.
 

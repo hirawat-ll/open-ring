@@ -1,3 +1,4 @@
+import type { HistoryRecord } from './rings/types';
 import type { RecordStore, SavedAccount, StoredRecord } from './store';
 import { deriveKeys, newWrappedKey, seal, unseal, unwrapKey } from './vault';
 
@@ -5,6 +6,7 @@ export class AccountError extends Error {
   constructor(message: string, readonly status = 0) { super(message); }
 }
 const BATCH = 500;
+interface BatchPage { batches: { id: number; data: string }[]; more: boolean }
 export const MIN_PASSWORD = 12;
 
 /** Optional account storage. Nothing here contacts the server until someone signs in or creates an account. */
@@ -43,7 +45,7 @@ export class Account {
     if (!account) return { received: 0, sent: 0 };
     let received = 0; let sent = 0; let { cursor } = account;
     for (let more = true; more;) {
-      const page = await this.call<{ batches: { id: number; data: string }[]; more: boolean }>('GET', `batches?after=${cursor}`);
+      const page = await this.call<BatchPage>('GET', `batches?after=${cursor}`);
       for (const b of page.batches) {
         let records: StoredRecord[];
         try { records = await unseal(account.key, b.data) as StoredRecord[]; }
@@ -61,6 +63,34 @@ export class Account {
       sent += records.length;
     }
     return { received, sent };
+  }
+
+  /**
+   * Runs `job` only if the account holds every one of these records, found by fetching the stored copies back.
+   * Deleting and signing out wait until `job` ends, in every tab.
+   * This browser's own list of uploads isn't proof: another browser may have deleted them since.
+   */
+  whileHeld(ring: string, records: HistoryRecord[], job: () => Promise<void>): Promise<'held' | 'missing' | 'signed-out'> {
+    return exclusive(async () => {
+      const account = await this.store.account();
+      if (!account || account.expired) return 'signed-out';
+      const missing = new Set(records.map(copyOf));
+      // What this browser has just uploaded comes after its cursor, so look there before reading everything.
+      for (const start of new Set([account.cursor, 0])) {
+        let after = start;
+        for (let more = true; more && missing.size;) {
+          const page = await this.call<BatchPage>('GET', `batches?after=${after}`);
+          for (const b of page.batches) {
+            for (const r of await unseal(account.key, b.data) as StoredRecord[]) if (r.ring === ring) missing.delete(copyOf(r));
+            after = b.id;
+          }
+          more = page.more;
+        }
+      }
+      if (missing.size) return 'missing';
+      await job();
+      return 'held';
+    });
   }
 
   /** Uploads what is left, then removes the account and its readings from this browser. `force` skips the server. */
@@ -96,6 +126,9 @@ export class Account {
     throw new AccountError(reply.error ?? 'The server had a problem. Try again later.', response.status);
   }
 }
+
+/** The same record with the same original message. */
+const copyOf = (r: HistoryRecord): string => `${r.time}:${r.id}:${r.raw}`;
 
 /** One job at a time, across tabs too. */
 const exclusive = <T>(job: () => Promise<T>): Promise<T> =>

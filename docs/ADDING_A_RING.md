@@ -35,7 +35,7 @@ Other brands sell rings from the same maker, so a ring without the aabo name may
 
 ## 2. Try it
 
-Run the app, choose **My ring isn't listed**, and pick your ring. open-ring only sends commands from its read-only list. That was safe on an SR09, but nobody has checked other models, so stop if anything odd happens. If the ring doesn't answer something, the app says so and stays connected. The app says that the ring is untested, and saves its readings as `nexring-unlisted`.
+Run the app, choose **My ring isn't listed**, and pick your ring. open-ring only sends commands from its read-only list to an unlisted ring, and never erases its history. That was safe on an SR09, but nobody has checked other models, so stop if anything odd happens. If the ring doesn't answer something, the app says so and stays connected. The app says that the ring is untested, and saves its readings as `nexring-unlisted`.
 
 Note which of these work: device info, battery, temperature, live measurement, history. Then compare:
 
@@ -54,7 +54,7 @@ Each ring is one entry in a list, and each protocol is one folder. You shouldn't
 
 ```
 src/
-  core/       shared: Bluetooth, message order, timeouts, read-only guard
+  core/       shared: Bluetooth, message order, timeouts, message guard
   rings/
     types.ts  what a ring must provide
     index.ts  the list of rings

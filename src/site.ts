@@ -15,15 +15,15 @@ export interface Page {
   guide?: true;
 }
 export const pages: readonly Page[] = [
-  { path: '/', name: 'open-ring', updated: '2026-12-22' },
-  { path: '/app/', name: 'App', updated: '2026-12-22' },
-  { path: '/rings/', name: 'Supported rings', updated: '2026-12-22' },
+  { path: '/', name: 'open-ring', updated: '2026-12-23' },
+  { path: '/app/', name: 'App', updated: '2026-12-23' },
+  { path: '/rings/', name: 'Supported rings', updated: '2026-12-23' },
   { path: '/guides/', name: 'Guides', updated: '2026-12-22' },
-  { path: '/guides/export-aaboring-data/', name: 'Export aaboRing data', updated: '2026-12-22', guide: true },
+  { path: '/guides/export-aaboring-data/', name: 'Export aaboRing data', updated: '2026-12-23', guide: true },
   { path: '/guides/aaboring-app-readings/', name: 'Does the aaboRing app change readings?', updated: '2026-12-22', guide: true },
   { path: '/guides/aaboring-not-connecting/', name: 'aaboRing not connecting', updated: '2026-12-22', guide: true },
-  { path: '/guides/smart-ring-without-app/', name: 'Use a smart ring without its app', updated: '2026-12-22', guide: true },
-  { path: '/privacy/', name: 'Privacy', updated: '2026-12-22' },
+  { path: '/guides/smart-ring-without-app/', name: 'Use a smart ring without its app', updated: '2026-12-23', guide: true },
+  { path: '/privacy/', name: 'Privacy', updated: '2026-12-23' },
 ];
 export const fileOf = (page: Page): string => `${page.path.slice(1)}index.html`;
 

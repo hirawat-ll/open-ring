@@ -19,13 +19,14 @@ Run `npm test` and `npm run build` before you call a change finished.
 |---|---|
 | `src/core/` | Code shared by every ring, with no knowledge of any of them |
 | `src/core/session.ts` | `Session`: message order, timeouts, disconnects |
-| `src/core/transport.ts` | `Transport`, `RingError`, and `guard()`, which blocks any message a ring doesn't list as read-only |
+| `src/core/transport.ts` | `Transport`, `RingError`, and `guard()`, which blocks any message a ring doesn't allow |
 | `src/core/bluetooth.ts` | Web Bluetooth: the ring picker, and matching a device to a ring |
 | `src/rings/types.ts` | `RingDefinition` and `Ring`: what each ring must provide, and the shape of readings |
 | `src/rings/index.ts` | The list of rings, and `openRing()` |
 | `src/rings/nexring/` | The one supported family: definitions, client, message parsers, and what the official app changes |
 | `src/store.ts` | IndexedDB storage, CSV and JSON export |
 | `src/account.ts`, `src/account-panel.ts` | Optional account: sign-in and sync, and its dialog |
+| `src/clean-up.ts` | Erases the ring's history after the account proves it holds a copy |
 | `src/vault.ts` | Key derivation and encryption. Changing it locks people out of stored readings. |
 | `cloudflare.config.ts` | Worker settings. Cloudflare commands use the `cf` CLI, not Wrangler. |
 | `worker/index.ts`, `worker/migrations/` | The `/api/` Worker and its D1 tables. Never edit a published migration. |
@@ -40,6 +41,7 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `docs/PROTOCOL.md` | The NexRing message format. Update it with any protocol change. |
 | `docs/ADDING_A_RING.md` | Other models and how to support them |
 | `docs/ACCOUNTS.md` | What accounts store, how, and how to publish |
+| `docs/SLEEP.md` | Plan for estimating sleep. Not built. |
 | `docs/SEO.md` | Plan for search and AI answers |
 | `tools/search-console/` | MCP server that reads Google Search Console. Not part of the site. |
 | `docs/HARDWARE.md`, `docs/COMPANY_APP.md` | Background facts and their sources |
@@ -50,7 +52,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 
 ## Rules
 
-1. **Send only commands that read.** `isReadOnly()` in each ring's definition decides what may be sent, and `guard()` enforces it. Always open rings with `openRing()`. Never widen the list to a command that writes, resets, erases, restarts or changes settings. The commands to avoid are listed in `docs/PROTOCOL.md`. Never write to service `FEF5`.
+1. **Send only commands that read, with one exception.** `isReadOnly()` in each ring's definition decides what may be sent, and `guard()` enforces it. Always open rings with `openRing()`. The exception is `isHistoryErase()`, on tested rings: `src/clean-up.ts` erases the ring's history once the signed-in person's account has returned every reading just copied. Never call it from anywhere else, weaken that check, or widen either list to a command that writes, resets, restarts or changes settings. The commands to avoid are listed in `docs/PROTOCOL.md`. Never write to service `FEF5`.
 2. **Never invent readings.** Missing values stay `null`. Don't smooth, clamp or estimate. `officialApp.changes()` only labels records; it must not alter them.
 3. **Keep data local unless the person has an account.** Send nothing before they sign in. The only network calls are to this site's own `/api/`, from `src/account.ts`. Readings and ring addresses must be encrypted in the browser first, and the password must never be sent. No analytics or remote fonts. The build sets a content security policy with `connect-src 'self'`; don't loosen it.
 4. **No personal data in the repo.** No real serial numbers, Bluetooth addresses or health readings, in code, tests, docs or commit messages. `fe 87` and `fe 88` messages identify a ring.

@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { openRing } from '../../../src/rings';
 import { sr09 } from '../../../src/rings/nexring';
-import { NexRing } from '../../../src/rings/nexring/client';
+import { ClearableNexRing, NexRing } from '../../../src/rings/nexring/client';
 import { FakeRing } from '../../fake-ring';
 import { frame } from './frame';
 
-const FAST = { reply: 30, quiet: 30, measure: 200 };
+const saved = (erase: () => Promise<void>) => erase();
+const FAST = { reply: 30, quiet: 30, measure: 200, erase: 1 };
 const record = (id: number) => frame(`fe 92 ${id.toString(16)} 5e 57 69 41 40 91 ${id.toString(16)} 00 00 64 e0 32 0f 7a 2c 01`);
 const RUNNING = frame('fe 83 19 00 00 00 01 51');
 const DONE = frame('fe 83 61 40 32 00 02 51');
@@ -114,6 +115,41 @@ describe('client', () => {
     const bad = frame('fe 86 00 00 00 32'); bad[5] = 99;
     const c = new NexRing(new FakeRing({ 0x11: () => [bad, frame('fe 86 00 00 00 32')] }), FAST);
     expect((await c.battery()).percent).toBe(50);
+  });
+});
+
+describe('clearing history', () => {
+  const range = (count: number, last: number) => frame(`fe 81 0${count} 00 01 00 00 0${last}`);
+  /** Holds two records. `erases` says whether it obeys. */
+  const holding = (erases = true) => {
+    let count = 2;
+    const ring = new FakeRing({ 0x0c: () => [count ? range(count, 2) : frame('fe 81')], 0x0d: () => [record(1), record(2)], 0x0e: () => { if (erases) count = 0; return [ack('0e')]; } });
+    return { ring, client: new ClearableNexRing(ring, FAST), erased: () => ring.sent.filter((f) => f[1] === 0x0e) };
+  };
+  it('sends the erase once and believes only the record count', async () => {
+    const { client, erased } = holding(); const { records } = await client.history();
+    expect(await client.clearHistory(records, saved)).toBe('cleared');
+    expect(erased()).toEqual([frame('fe 0e')]);
+    const stubborn = holding(false);
+    expect(await client.clearHistory(records, saved)).toBe('empty');
+    expect(erased()).toHaveLength(1);
+    expect(await stubborn.client.clearHistory(records, saved)).toBe('kept');
+    expect(stubborn.erased()).toHaveLength(1);
+  });
+  it('sends nothing if the ring holds anything but what was copied', async () => {
+    const { client, ring, erased } = holding(); const { records } = await client.history();
+    expect(await client.clearHistory(records, async () => {})).toBe('refused');
+    expect(await client.clearHistory(records.slice(1), saved)).toBe('changed');
+    ring.replies[0x0c] = () => [range(3, 3)]; expect(await client.clearHistory(records, saved)).toBe('changed');
+    ring.replies[0x0c] = () => [range(2, 3)]; expect(await client.clearHistory(records, saved)).toBe('changed');
+    ring.replies[0x0c] = () => []; await expect(client.clearHistory(records, saved)).rejects.toThrow('did not reply');
+    expect(erased()).toHaveLength(0);
+  });
+  it('says so when the ring drops the link during the erase', async () => {
+    const { client, ring, erased } = holding(); const { records } = await client.history();
+    ring.replies[0x0e] = () => { queueMicrotask(() => ring.drop()); return []; };
+    expect(await client.clearHistory(records, saved)).toBe('unconfirmed');
+    expect(erased()).toHaveLength(1);
   });
 });
 

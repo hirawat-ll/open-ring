@@ -37,10 +37,13 @@ describe('frames', () => {
     for (const ok of ['05 01 01', '05 00 01', '07', '0c 01', '0d 01', '0f', '10', '11']) expect(p.isReadOnly(frame(`fe ${ok}`))).toBe(true);
     for (const no of ['0d 00', '0d 02', '05 02 07', '0c ff', '11 01 02', '0e', '0a']) expect(p.isReadOnly(frame(`fe ${no}`))).toBe(false);
   });
-  it('cannot build any command outside the read-only list', () => {
+  it('cannot build any command outside the list, and treats the history erase as no read', () => {
     const allowed = new Set<number>(Object.values(p.Command));
     for (let c = 0; c < 256; c++) if (!allowed.has(c)) expect(() => p.encode(c as p.Command)).toThrow();
-    for (const c of [0x04, 0x08, 0x09, 0x0a, 0x0e, 0x14, 0x15, 0x16, 0x3c]) expect(allowed.has(c)).toBe(false);
+    for (const c of [0x04, 0x08, 0x09, 0x0a, 0x14, 0x15, 0x16, 0x3c]) expect(allowed.has(c)).toBe(false);
+    expect(p.isReadOnly(p.encode(p.Command.ClearHistory))).toBe(false);
+    expect(p.isHistoryErase(p.encode(p.Command.ClearHistory))).toBe(true);
+    for (const c of Object.values(p.Command)) if (c !== p.Command.ClearHistory) expect(p.isHistoryErase(p.encode(c))).toBe(false);
   });
 });
 

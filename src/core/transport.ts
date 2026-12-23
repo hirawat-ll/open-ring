@@ -11,12 +11,12 @@ export class RingError extends Error {
   override name = 'RingError';
 }
 
-/** Refuses every write that `isReadOnly` does not recognise. Ring code only ever gets a guarded transport. */
-export function guard(transport: Transport, isReadOnly: (frame: Uint8Array) => boolean): Transport {
+/** Refuses every write that `isAllowed` does not recognise. Ring code only ever gets a guarded transport. */
+export function guard(transport: Transport, isAllowed: (frame: Uint8Array) => boolean): Transport {
   return {
     // Throws at once, so a blocked message is never logged as sent.
     write: (frame) => {
-      if (!isReadOnly(frame)) throw new Error("Blocked a message that is not on this ring's read-only list.");
+      if (!isAllowed(frame)) throw new Error("Blocked a message that is not on this ring's allowed list.");
       return transport.write(frame);
     },
     onData: (listener) => transport.onData(listener),
