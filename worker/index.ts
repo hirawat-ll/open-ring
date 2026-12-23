@@ -81,6 +81,20 @@ const routes: Record<string, (request: Request, env: Env, url: URL) => Promise<R
     if (!user) throw new Refused(403, 'Wrong username or password.');
     return json({ wrappedKey: user.wrapped_key }, 200, await startSession(env, user.id));
   },
+  async 'POST /api/password'(request, env) {
+    await limitSignIns(request, env);
+    const user = await userId(request, env);
+    const sent = await body(request, 2000);
+    const verifier = await sha256(field(sent, 'newAuth', KEY));
+    // One transaction, so the password can't change while old sign-ins stay valid. The delete does nothing if the update didn't happen.
+    const [changed] = await env.DB.batch([
+      env.DB.prepare('UPDATE users SET verifier = ?, wrapped_key = ? WHERE id = ? AND verifier = ? RETURNING id')
+        .bind(verifier, field(sent, 'wrappedKey', KEY), user, await sha256(field(sent, 'auth', KEY))),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND verifier = ?2)').bind(user, verifier),
+    ]);
+    if (!changed!.results.length) throw new Refused(403, "That isn't your current password.");
+    return json({}, 200, await startSession(env, user));
+  },
   async 'POST /api/logout'(request, env) {
     const value = token(request);
     if (value) await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(await sha256(value)).run();

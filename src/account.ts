@@ -1,6 +1,6 @@
 import type { HistoryRecord } from './rings/types';
 import type { RecordStore, SavedAccount, StoredRecord } from './store';
-import { deriveKeys, newWrappedKey, seal, unseal, unwrapKey } from './vault';
+import { deriveKeys, newWrappedKey, rewrapKey, seal, unseal, unwrapKey } from './vault';
 
 export class AccountError extends Error {
   constructor(message: string, readonly status = 0) { super(message); }
@@ -26,6 +26,29 @@ export class Account {
   async signIn(username: string, password: string): Promise<void> {
     await this.enter(username, password, async (name, auth) =>
       (await this.call<{ wrappedKey: string }>('POST', 'login', { username: name, auth })).wrappedKey);
+  }
+  /**
+   * Encrypts the key to the readings again, for the new password. The readings themselves don't change.
+   * Every other browser has to sign in again.
+   */
+  changePassword(current: string, next: string): Promise<void> {
+    return exclusive(async () => {
+      if (next.length < MIN_PASSWORD) throw new AccountError(`Use at least ${MIN_PASSWORD} characters for the new password.`);
+      if (next === current) throw new AccountError('The new password is the same as the current one.');
+      const account = await this.store.account();
+      if (!account || account.expired) throw new AccountError('Sign in before changing your password.');
+      const old = await deriveKeys(account.username, current);
+      // This browser can't read its own copy of the key out, so sign in again to fetch the encrypted one.
+      const { wrappedKey } = await this.call<{ wrappedKey: string }>('POST', 'login', { username: account.username, auth: old.auth })
+        .catch((e: unknown) => { throw e instanceof AccountError && e.status === 403 ? new AccountError("That isn't your current password.", 403) : e; });
+      const fresh = await deriveKeys(account.username, next);
+      const change = { auth: old.auth, newAuth: fresh.auth, wrappedKey: await rewrapKey(old.wrap, fresh.wrap, wrappedKey) };
+      try { await this.call('POST', 'password', change); } catch (e) {
+        // The server may have finished before the reply was lost.
+        if (e instanceof AccountError && (e.status === 0 || e.status >= 500)) throw new AccountError("Couldn't confirm the change. Your new password may already work. If you are asked to sign in, try the new one first, then the old one.", e.status);
+        throw e;
+      }
+    });
   }
   private async enter(username: string, password: string, wrappedKey: (name: string, auth: string, wrap: CryptoKey) => Promise<string>): Promise<void> {
     const name = username.trim().toLowerCase();

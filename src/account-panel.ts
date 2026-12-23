@@ -14,6 +14,9 @@ export function setUpAccountPanel(account: Account, page: Page): () => Promise<s
   const panel = $<HTMLDialogElement>('account-panel');
   const username = $<HTMLInputElement>('username');
   const password = $<HTMLInputElement>('password');
+  const change = $<HTMLDetailsElement>('password-change');
+  const [now, next, again] = ['password-now', 'password-new', 'password-again'].map((id) => $<HTMLInputElement>(id)) as [HTMLInputElement, HTMLInputElement, HTMLInputElement];
+  const clearChange = () => { now.value = next.value = again.value = ''; again.setCustomValidity(''); change.open = false; };
   const buttons = [...panel.querySelectorAll('button')].filter((b) => b.id !== 'account-close');
   const status = (text: string) => { $('account-status').textContent = text; };
   const problem = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -26,9 +29,9 @@ export function setUpAccountPanel(account: Account, page: Page): () => Promise<s
     $('account-form').hidden = open;
     $('account-about').hidden = $('sign-up').hidden = now !== null;
     $('account-in').hidden = now === null;
-    $('account-sync').hidden = $('account-delete').hidden = !open;
+    $('account-sync').hidden = $('account-delete').hidden = change.hidden = !open;
     username.readOnly = now !== null;
-    if (now) username.value = now.username;
+    if (now) username.value = $<HTMLInputElement>('password-user').value = now.username;
     const rings = page.rings();
     $('account-rings').replaceChildren(...rings.flatMap(([ring, readings]) => {
       const dt = document.createElement('dt'); dt.textContent = ring;
@@ -63,9 +66,19 @@ export function setUpAccountPanel(account: Account, page: Page): () => Promise<s
 
   $('account').onclick = () => { status(''); void show().then(() => panel.showModal()); };
   $('account-close').onclick = () => panel.close();
-  panel.onclose = () => { password.value = ''; };
+  panel.onclose = () => { password.value = ''; clearChange(); };
   $('account-form').onsubmit = (e) => { e.preventDefault(); enter('Signing in…', 'signIn'); };
   $('sign-up').onclick = () => enter('Creating your account…', 'signUp');
+  // Nobody can reset it, so a typing mistake would lose the readings.
+  next.oninput = again.oninput = () => again.setCustomValidity(again.value === next.value ? '' : 'The new passwords are not the same.');
+  $('password-form').onsubmit = (e) => {
+    e.preventDefault();
+    void run('Changing your password…', async () => {
+      await account.changePassword(now.value, next.value);
+      clearChange();
+      return 'Password changed. Other browsers have to sign in again.';
+    });
+  };
   $('account-sync').onclick = () => void run('Syncing…', sync);
   $('sign-out').onclick = () => void run('Saving your readings, then signing out…', async () => {
     const now = await account.current();
