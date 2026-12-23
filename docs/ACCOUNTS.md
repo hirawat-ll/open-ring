@@ -76,14 +76,15 @@ You need a Cloudflare account. The free plan is enough to start. The project use
    npx cf d1 create --name open-ring
    ```
    Put its ID in `cloudflare.config.ts`, and in the `db:local` and `db:live` scripts in `package.json`. The ID is not a secret.
-3. Build, set up the tables, and publish:
+3. Test, build, set up the tables, and publish:
    ```bash
    npm run deploy
    ```
+   If a test fails, it stops there: the live tables and the site stay as they were.
 
-If Cloudflare publishes from GitHub, open the Worker's build settings in the dashboard. Leave the build command empty and set the deploy command to `npm run deploy`. The default, `npx wrangler deploy`, does not work with this project. For preview builds, use `npx cf previews deploy`. The build's API token needs permission to edit D1.
+If Cloudflare publishes from GitHub, open the Worker's build settings in the dashboard. Leave the build command empty and set the deploy command to `npm run deploy`, which runs the tests first. The default, `npx wrangler deploy`, does not work with this project. For preview builds, use `npx cf previews deploy`. The build's API token needs permission to edit D1.
 
-Change the Worker's settings in `cloudflare.config.ts`, not in the dashboard. After a dashboard change, `cf deploy` stops so that it doesn't overwrite it, and automatic publishing fails with "conflicts". To recover, compare the settings, then publish once with `npm run build && npx cf deploy --prebuilt --force`.
+Change the Worker's settings in `cloudflare.config.ts`, not in the dashboard. After a dashboard change, `cf deploy` stops so that it doesn't overwrite it, and automatic publishing fails with "conflicts". To recover, compare the settings, then publish once with `npm test && npm run build && npx cf deploy --prebuilt --force`.
 
 To change the tables, add a new numbered file in `worker/migrations/`. Never edit one that has been published.
 
