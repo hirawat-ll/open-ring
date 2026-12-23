@@ -24,7 +24,7 @@
     "test": "vitest run",
     "brand": "node scripts/brand.mjs",
     "render": "node scripts/render-ring.mjs",
-    "deploy": "npm run build && npm run db:live && cf deploy --prebuilt"
+    "deploy": "npm test && npm run build && npm run db:live && cf deploy --prebuilt"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.2",

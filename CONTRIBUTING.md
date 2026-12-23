@@ -18,6 +18,8 @@ npm test
 npm run build
 ```
 
+GitHub runs both on every pull request too.
+
 You can work on most of the app without a ring: the page has sample data, and the tests use a simulated link in [`test/fake-ring.ts`](test/fake-ring.ts).
 
 ## Keep it safe for the ring
