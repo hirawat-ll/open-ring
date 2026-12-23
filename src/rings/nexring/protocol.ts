@@ -10,13 +10,15 @@ const HEADER = 0xfe;
 
 /**
  * Every command this project can send. The ring also accepts commands that reboot it, reset it
- * and erase its history; they are deliberately absent, so no code path here can send them.
+ * and change its settings; they are deliberately absent, so no code path here can send them.
  */
 export const Command = {
   Measure: 0x05,
   Temperature: 0x07,
   HistoryRange: 0x0c,
   History: 0x0d,
+  /** Erases stored history. Not a read: see `isHistoryErase`. */
+  ClearHistory: 0x0e,
   DeviceInfo: 0x0f,
   SerialNumber: 0x10,
   Battery: 0x11,
@@ -60,13 +62,15 @@ export function isValid(frame: Uint8Array): boolean {
   return frame.length === FRAME_LENGTH && frame[0] === HEADER && frame[FRAME_LENGTH - 1] === checksum(frame);
 }
 
-/** The only messages ever sent, byte for byte. Even an allowed command is refused with other data. */
+/** The only messages sent as reads, byte for byte. Even an allowed command is refused with other data. */
 const ALLOWED = new Set([
   encode(Command.Measure, [1, 1]), encode(Command.Measure, [0, 1]), encode(Command.Temperature), encode(Command.HistoryRange, [1]),
   encode(Command.History, [1]), encode(Command.DeviceInfo), encode(Command.SerialNumber), encode(Command.Battery),
 ].map(toHex));
 /** The last check before a frame reaches the ring. */
 export const isReadOnly = (frame: Uint8Array): boolean => ALLOWED.has(toHex(frame));
+/** The one message that erases history, byte for byte. */
+export const isHistoryErase = (frame: Uint8Array): boolean => toHex(frame) === toHex(encode(Command.ClearHistory));
 
 /** One notification can carry several 20-byte frames. A trailing partial frame is dropped. */
 export function split(value: Uint8Array): Uint8Array[] {

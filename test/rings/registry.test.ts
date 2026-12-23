@@ -19,6 +19,7 @@ describe.each(rings.map((r) => [r.id, r] as const))('%s', (_, ring) => {
     expect(ring.isReadOnly(new Uint8Array(20))).toBe(false);
     expect(ring.isReadOnly(new Uint8Array(20).fill(255))).toBe(false);
   });
+  it('is tested on real hardware if its history can be erased', () => { if (ring.isHistoryErase) expect(ring.tested).toBe(true); });
   it('stays away from firmware update services', () => {
     expect([0xfef5, 0xfe59].map(String)).not.toContain(String(ring.bluetooth.service));
   });

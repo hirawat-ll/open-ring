@@ -12,8 +12,10 @@ export interface RingDefinition {
   /** How its Bluetooth name starts. These must not overlap, so list only the shortest: `SR23` also covers `SR23D`. Leave empty for a fallback, matched by service alone. */
   names: readonly string[];
   bluetooth: { service: BluetoothServiceUUID; write: BluetoothCharacteristicUUID; notify: BluetoothCharacteristicUUID };
-  /** The only messages that may be sent to this ring. Must refuse anything that changes or erases it. */
+  /** The messages that may be sent to this ring at any time. Must refuse anything that changes or erases it. */
   isReadOnly(frame: Uint8Array): boolean;
+  /** Recognises the one message that erases stored history, for rings that offer `clearHistory`. Nothing else that changes a ring is ever allowed. */
+  isHistoryErase?(frame: Uint8Array): boolean;
   open(transport: Transport): Ring;
   /** What the maker's own app is known to do to readings. Leave out if nobody has looked. */
   officialApp?: OfficialApp;
@@ -27,6 +29,11 @@ export interface Ring {
   temperature?(): Promise<number | null>;
   /** Copies stored records and leaves them on the ring. */
   history?(onProgress?: (received: number, expected: number) => void): Promise<HistoryResult>;
+  /**
+   * Erases stored history, if the ring still holds exactly `copied` and nothing newer. This can't be undone.
+   * `whenSaved` must run `erase` only while a saved copy is proven, and not at all otherwise. Only `clean-up.ts` may call this.
+   */
+  clearHistory?(copied: HistoryRecord[], whenSaved: (erase: () => Promise<void>) => Promise<void>): Promise<ClearOutcome>;
   /** One live reading. Null if it was stopped or never settled. Must turn the sensor off when it ends. */
   measure?(onUpdate: (m: Measurement) => void, signal?: AbortSignal): Promise<Measurement | null>;
   /** Turns off anything still running, then disconnects. */
@@ -86,6 +93,12 @@ export interface HistoryRecord {
   /** The original message in hex, so every reading can be checked. */
   raw: string;
 }
+
+/**
+ * Sent: `cleared`, `kept` (its history is still there) or `unconfirmed` (it stopped answering).
+ * Not sent: `empty`, `changed` (it holds something else) or `refused` (no proof of a saved copy).
+ */
+export type ClearOutcome = 'cleared' | 'kept' | 'unconfirmed' | 'empty' | 'changed' | 'refused';
 
 export interface HistoryResult {
   records: HistoryRecord[];

@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { Account } from '../src/account';
+import { cleanUp } from '../src/clean-up';
+import type { HistoryResult, Ring } from '../src/rings/types';
 import { sampleDay } from '../src/sample';
 import { RecordStore } from '../src/store';
 import worker, { type Env } from '../worker/index';
@@ -181,4 +183,60 @@ it('refuses other sites, missing sign-ins, oversized and unreadable requests, an
 it('says so when the site has no account server', async () => {
   const account = new Account(await RecordStore.open('static'), vi.fn(async () => new Response('<h1>Not found</h1>', { status: 404 })));
   await expect(account.signIn('sam', PASSWORD)).rejects.toThrow("aren't available");
+});
+
+/** Erases when told to, like a ring that always obeys. */
+const obedient = () => {
+  const erased = vi.fn(async () => {});
+  const ring = { clearHistory: async (_: unknown, whenSaved: (e: () => Promise<void>) => Promise<void>) => { const n = erased.mock.calls.length; await whenSaved(erased); return erased.mock.calls.length > n ? 'cleared' : 'refused'; } } as unknown as Ring;
+  return { ring, erased };
+};
+const copied: HistoryResult = { records: day, expected: day.length, complete: true };
+
+it('clears the ring only once the server returns every reading', async () => {
+  const a = await browser(); const { ring, erased } = obedient();
+  const clean = async (result = copied, address = 'r1') => (await cleanUp(ring, a.account, address, result)).text;
+  await a.store.save('r1', 'sr09', day);
+  expect(await clean()).toContain('still has its copy'); // Not signed in.
+  expect(a.calls).toEqual([]);
+  await a.account.signUp('sam', PASSWORD);
+  expect(await clean()).toContain('missing some'); // Not uploaded.
+  await a.account.sync();
+  expect(await clean(copied, 'r2')).toContain('missing some');
+  expect(await clean({ ...copied, records: [{ ...day[0]!, raw: 'fe' }] })).toContain('missing some');
+  a.online = false; expect(await clean()).toContain('still has its copy'); a.online = true;
+  expect(await clean({ ...copied, complete: false })).toBe('');
+  expect(erased).not.toHaveBeenCalled();
+  expect(await clean()).toContain('was cleared');
+  await a.account.sync(); // Moves past its own upload, so the check must look further back.
+  expect(await clean()).toContain('was cleared');
+  expect(erased).toHaveBeenCalledTimes(2);
+
+  // Another browser deletes the account's readings. This one still believes they are uploaded.
+  const b = await browser(); await b.account.signIn('sam', PASSWORD); await b.account.eraseReadings();
+  expect((await a.account.sync()).sent).toBe(0);
+  expect(await clean()).toContain('missing some');
+  await env.DB.prepare('UPDATE sessions SET expires = 1').run();
+  expect(await clean()).toContain('still has its copy');
+  expect(erased).toHaveBeenCalledTimes(2);
+});
+
+it('never deletes the saved copy between the check and the erase', async () => {
+  // Node has no locks to share between tabs in every version, so use a simple queue.
+  let queue: Promise<unknown> = Promise.resolve();
+  vi.stubGlobal('navigator', { locks: { request: (_: string, job: () => Promise<unknown>) => { const run = queue.then(job, job); queue = run.catch(() => {}); return run; } } });
+  try {
+    const a = await browser(); const { ring, erased } = obedient();
+    await a.store.save('r1', 'sr09', day); await a.account.signUp('sam', PASSWORD); await a.account.sync();
+    let deleting: Promise<void> | undefined; let left = -1;
+    erased.mockImplementation(async () => { deleting = a.account.eraseReadings(); await new Promise((r) => setTimeout(r, 30)); left = (await rows('batches'))!; });
+    expect((await cleanUp(ring, a.account, 'r1', copied)).erased).toBe(true);
+    expect(left).toBe(1); // The delete waited.
+    await deleting; expect(await rows('batches')).toBe(0);
+
+    await a.store.save('r1', 'sr09', day); await a.account.sync(); erased.mockClear();
+    const first = a.account.eraseReadings(); // A delete already under way wins, and the ring keeps its history.
+    expect((await cleanUp(ring, a.account, 'r1', copied)).erased).toBe(false);
+    await first; expect(erased).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
 });

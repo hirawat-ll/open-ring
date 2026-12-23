@@ -20,11 +20,11 @@ npm run build
 
 You can work on most of the app without a ring: the page has sample data, and the tests use a simulated link in [`test/fake-ring.ts`](test/fake-ring.ts).
 
-## Keep it read-only
+## Keep it safe for the ring
 
-The ring accepts commands that erase its history, reset it, or change its serial number. None of them belong in this project.
+The ring accepts commands that erase its history, reset it, or change its serial number. Only the history erase is in this project, and only `src/clean-up.ts` may use it, after an account has returned every reading. None of the others belong here.
 
-- Each ring's definition has an `isReadOnly()` check, and [`guard()`](src/core/transport.ts) blocks every message that fails it. Allow a command only if you can show that it just reads.
+- Each ring's definition has an `isReadOnly()` check, and [`guard()`](src/core/transport.ts) blocks every message that fails it, except a tested ring's exact history erase (`isHistoryErase()`). Allow a command only if you can show that it just reads.
 - Never write to the `FEF5` firmware update service.
 - Don't add the vendor's login exchange or its keys.
 

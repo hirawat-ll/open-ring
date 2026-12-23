@@ -8,7 +8,7 @@
 Read your aaboRing over Bluetooth, in your browser. No app install, and no account needed.
 
 - Live heart rate, blood oxygen and heart rate variability
-- Copies the history stored on the ring: heart rate, HRV, oxygen, breathing, skin temperature, steps
+- Copies the history stored on the ring as soon as it connects: heart rate, HRV, oxygen, breathing, skin temperature, steps
 - Shows what the ring sent, without smoothing or made-up values
 - Shows trends across weeks: low heart rate, HRV, skin temperature and steps for each day
 - Marks each reading that the official app's code would change
@@ -46,16 +46,22 @@ Tested on one ring: model SR09, firmware 1.4.4.
 | History, oxygen records and older types (`82`, `91`) | From reading the app's code, not yet seen from a ring |
 | Connecting and copying history in Chrome | Done with a real ring, in December 2026 |
 | Connecting from Edge | Not tried. It uses the same Web Bluetooth feature. |
+| Clearing the ring after saving to an account | Tested with a simulated ring only |
 | Accounts | Tested with automated tests and a local database, not with a real ring |
+| Sleep times | Not built. There is [a plan](docs/SLEEP.md). |
 | Sleep stages, workouts, clock setting | Not built |
 
 Rings from boAt and Ultrahuman are planned, and not supported yet.
 
 Newer aabo rings use the same basic messages, but nobody has tried them. Each ring is one small definition, so support is easy to add: see [Adding another ring](docs/ADDING_A_RING.md).
 
-## It only reads
+## It reads, and clears only what is saved
 
-The ring also accepts commands to restart, reset and erase it. This project contains none of them, and a guard blocks any message that isn't on the ring's read-only list. Copying history leaves it on the ring, so aaboRing can still sync. Going by its code, aaboRing erases the ring's history after it syncs, so copy first if you use both.
+Without an account, open-ring only reads. Copying leaves the history on the ring, so aaboRing can still sync.
+
+If you are signed in, open-ring erases the ring's history after each copy, to make room. First it saves the readings to your account, fetches them back and checks that every one is there. After that, aaboRing can't sync those readings. **The erase command comes from the maker's code and has not been tried on a real ring yet.**
+
+The ring also accepts commands to restart it, reset it and change its settings. This project contains none of them, and a guard blocks every message a ring's definition doesn't allow. Going by its code, aaboRing erases the ring's history after it syncs, so copy first if you use both.
 
 ## Where your readings go
 
