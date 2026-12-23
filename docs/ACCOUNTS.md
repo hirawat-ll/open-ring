@@ -83,6 +83,8 @@ You need a Cloudflare account. The free plan is enough to start. The project use
 
 If Cloudflare publishes from GitHub, open the Worker's build settings in the dashboard. Leave the build command empty and set the deploy command to `npm run deploy`. The default, `npx wrangler deploy`, does not work with this project. For preview builds, use `npx cf previews deploy`. The build's API token needs permission to edit D1.
 
+Change the Worker's settings in `cloudflare.config.ts`, not in the dashboard. After a dashboard change, `cf deploy` stops so that it doesn't overwrite it, and automatic publishing fails with "conflicts". To recover, compare the settings, then publish once with `npm run build && npx cf deploy --prebuilt --force`.
+
 To change the tables, add a new numbered file in `worker/migrations/`. Never edit one that has been published.
 
 ## Free plan limits

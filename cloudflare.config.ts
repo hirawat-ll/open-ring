@@ -15,6 +15,9 @@ export default defineConfig({
       SIGN_IN_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
     },
     // Errors only. Request logs would record who visits.
-    observability: { logs: { enabled: true, invocationLogs: false } },
+    observability: {
+      logs: { enabled: true, headSamplingRate: 1, invocationLogs: false, persist: true },
+      traces: { enabled: false, headSamplingRate: 1, persist: true },
+    },
   },
 });
