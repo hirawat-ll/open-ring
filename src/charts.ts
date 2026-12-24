@@ -59,17 +59,18 @@ export function scale(low: number, high: number, minSpan: number, cap = Infinity
 }
 
 export interface HourOfSteps { from: number; to: number; steps: number }
-/** Steps in each hour, from the rises in the ring's running total. A rise across a gap of over an hour is left out, because nobody knows when it happened. */
-export function hourlySteps(records: HistoryRecord[], day: number): HourOfSteps[] {
-  const hours = new Map<number, number>(); let last: HistoryRecord | null = null;
+/** Steps in each hour, from the rises in the running total. Each ring, and the official app's log, has its own total, so they are never compared. A rise across a gap of over an hour is left out, because nobody knows when it happened. */
+export function hourlySteps(records: (HistoryRecord & { ring?: string; model?: string })[], day: number): HourOfSteps[] {
+  const hours = new Map<number, number>(); const latest = new Map<string, HistoryRecord>();
   for (const r of records) {
     if (r.steps === null) continue;
+    const counter = `${r.ring} ${r.model}`; const last = latest.get(counter);
     if (last && r.time - last.time <= 3_600_000) {
       const h = Math.floor((r.time - day) / 3_600_000);
       // A lower total means the counter restarted, so everything on it is new.
       hours.set(h, (hours.get(h) ?? 0) + (r.steps >= last.steps! ? r.steps - last.steps! : r.steps));
     }
-    last = r;
+    latest.set(counter, r);
   }
   return [...hours].map(([h, steps]) => ({ from: day + h * 3_600_000, to: day + (h + 1) * 3_600_000, steps }));
 }
@@ -202,7 +203,7 @@ export function drawCharts(root: HTMLElement, records: HistoryRecord[], day: num
     pointer.setAttribute('visibility', t === null ? 'hidden' : 'visible');
     const r = t === null ? null : nearest(records, t, span);
     at = r ? records.indexOf(r) : -1;
-    const state = !r ? 'No data' : r.charging ? 'Charging' : r.workout ? 'Workout' : r.worn ? 'Worn' : 'Not worn';
+    const state = !r ? 'No data' : r.charging ? 'Charging' : r.workout ? 'Workout' : r.worn === null ? 'Wear not known' : r.worn ? 'Worn' : 'Not worn';
     time.say(t === null ? 'Whole day' : clock(r?.time ?? t), t === null ? `${records.length} records` : state);
     if (t !== null) pointer.setAttribute('d', `M${x(t)} 36l5 8h-10z`);
     slider.setAttribute('aria-valuenow', String(Math.max(at, 0)));

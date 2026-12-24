@@ -27,6 +27,7 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `src/store.ts` | IndexedDB storage, CSV and JSON export |
 | `src/account.ts`, `src/account-panel.ts` | Optional account: sign-in and sync, and its dialog |
 | `src/preferences.ts`, `src/preferences-panel.ts` | Steps goal, units and clock style, and their dialog. They change what is shown, never what is stored or exported. |
+| `src/app-log.ts`, `src/import-panel.ts` | Imports readings from the official app's log files, and the section that does it. Stored apart from ring readings, under the model `aaboring-app`. |
 | `src/clean-up.ts` | Erases the ring's history after the account proves it holds a copy |
 | `src/vault.ts` | Key derivation and encryption. Changing it locks people out of stored readings. |
 | `cloudflare.config.ts` | Worker settings. Cloudflare commands use the `cf` CLI, not Wrangler. |
@@ -54,7 +55,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 ## Rules
 
 1. **Send only commands that read, with one exception.** `isReadOnly()` in each ring's definition decides what may be sent, and `guard()` enforces it. Always open rings with `openRing()`. The exception is `isHistoryErase()`, on tested rings: `src/clean-up.ts` erases the ring's history once the signed-in person's account has returned every reading just copied. Never call it from anywhere else, weaken that check, or widen either list to a command that writes, resets, restarts or changes settings. The commands to avoid are listed in `docs/PROTOCOL.md`. Never write to service `FEF5`.
-2. **Never invent readings.** Missing values stay `null`. Don't smooth, clamp or estimate. The one estimate is distance, in `src/preferences.ts`: steps times a step length the person enters, always shown as "about" and never stored. `officialApp.changes()` only labels records; it must not alter them.
+2. **Never invent readings.** Missing values stay `null`. Don't smooth, clamp or estimate. The one estimate is distance, in `src/preferences.ts`: steps times a step length the person enters, always shown as "about" and never stored. `officialApp.changes()` only labels records; it must not alter them. Imported logs don't say if the ring was worn, so that is `null` too: never treat it as worn or not worn.
 3. **Keep data local unless the person has an account.** Send nothing before they sign in. The only network calls are to this site's own `/api/`, from `src/account.ts`. Readings and ring addresses must be encrypted in the browser first, and the password must never be sent. No analytics or remote fonts. The build sets a content security policy with `connect-src 'self'`; don't loosen it.
 4. **No personal data in the repo.** No real serial numbers, Bluetooth addresses or health readings, in code, tests, docs or commit messages. `fe 87` and `fe 88` messages identify a ring.
 5. **No vendor code or keys.** Describe behaviour in your own words.
@@ -63,7 +64,9 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 ## Easy to get wrong
 
 - The guides repeat facts from `docs/`. When one changes, change both, and `updated` in `src/site.ts`.
-- A ring's `id` is saved with every reading. Never change one.
+- A ring's `id` is saved with every reading. Never change one, or `APP_MODEL` and the negative record ids in `src/app-log.ts`.
+- Imported readings must stay recognisable (`isImported()`), and never replace or outrank the ring's own.
+- The official app's logs hold a sign-in token and account details. Never add a real one to the repo.
 - NexRing numbers are little-endian, but the address in the `87` reply is reversed.
 - One notification can hold several 20-byte frames. `Session` splits them with the ring's codec.
 - The acknowledgement (`80`) can arrive before or after the data. Battery sends none.

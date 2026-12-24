@@ -32,7 +32,25 @@ The app starts three outside services when it opens: Sentry (error reports), App
 
 Sleep records are also uploaded to aabo's own servers. That is normal for an app with accounts.
 
-The app keeps its own log files on the phone for five days, and some lines include health data. The app has a feature to share these files, so check them before sending one to anyone.
+The app keeps its own log files on the phone for five days, and some lines include health data. The app has a feature to share these files, so check them before sending one to anyone. In the files we looked at, some lines also held an `api_token` for the app's server, the ring's address and its serial number.
+
+## What the log files hold
+
+**Seen** in six files from one phone, app version 3.0.50, in December 2026. They are text files named `log_2026-01-31_1.txt`, one per day. open-ring imports three lists from them. Each is JSON at the end of a line, with `a` as Unix time in milliseconds and `b` as the value.
+
+| Line contains | Reading | Covers |
+|---|---|---|
+| `getFingerTemperatureList SDK result`, `getFingerTemperatureList result` | Skin temperature, °C | About two weeks, or one day |
+| `getHrList SDK result` | Heart rate | The day shown in the app |
+| `getStepsList SDK result` | Running step total | The day shown in the app |
+
+- Readings are about five minutes apart. The same list is logged again each time the app loads a day.
+- The ring's address is on other lines, as `btMac`, `macAddress` or `bluetoothAddress`.
+- Nothing says whether the ring was worn or charging, so open-ring stores that as unknown.
+- Oxygen, breathing and variability readings are not listed, only how many there were or that they were requested.
+- `NexRing sleep data item payload` lines hold sleep sessions with stages. open-ring counts them but doesn't import them.
+- The lists come from the library that changes readings, so heart rates may already be changed. We have not compared them with the ring's own records.
+- We found no original ring messages, so imported readings have an empty `raw`.
 
 ## What open-ring does instead
 

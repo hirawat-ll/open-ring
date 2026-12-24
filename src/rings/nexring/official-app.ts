@@ -7,7 +7,7 @@ import type { AppChange, HistoryRecord, OfficialApp } from '../types';
 function changes(r: HistoryRecord): AppChange[] {
   const found: AppChange[] = [];
   let hr = r.heartRate ?? 0;
-  if (hr >= 111 && r.motion <= 59 && !r.workout) {
+  if (hr >= 111 && r.motion !== null && r.motion <= 59 && !r.workout) {
     hr = Math.trunc(hr / (hr >= 190 ? 2.3 : hr >= 170 ? 2.2 : hr >= 150 ? 1.9 : hr >= 131 ? 1.7 : hr >= 121 ? 1.5 : 1.4));
     found.push({ field: 'heartRate', becomes: String(hr) });
   }

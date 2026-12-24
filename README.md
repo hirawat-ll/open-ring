@@ -13,6 +13,7 @@ Read your aaboRing over Bluetooth, in your browser. No app install, and no accou
 - Shows trends across weeks: low heart rate, HRV, skin temperature and steps for each day
 - Lets you choose a steps goal, °C or °F, km or miles, and a 12 or 24-hour clock
 - Marks each reading that the official app's code would change
+- Imports skin temperature, heart rate and steps from the official app's log files, kept apart from the ring's own readings
 - Keeps everything in your browser, with CSV and JSON export
 - Optional account that stores an encrypted copy, to see your readings in other browsers
 

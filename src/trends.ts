@@ -7,8 +7,8 @@ const FULL_DAY = 12 * 3_600_000;
 
 export interface DaySummary {
   day: number;
-  /** Milliseconds the ring was worn. */
-  worn: number;
+  /** Milliseconds the ring was worn. Null if no record that day says. */
+  worn: number | null;
   partial: boolean;
   /** A tenth of the day's readings were at or below this one. Steadier than the single lowest. */
   lowHeartRate: number | null;
@@ -26,19 +26,18 @@ function pick(values: (number | null)[], place: number): number | null {
 }
 
 /** One summary for each day that has records, oldest first. Records must be in time order. */
-export function summarise(records: (HistoryRecord & { ring?: string })[]): DaySummary[] {
+export function summarise(records: (HistoryRecord & { ring?: string; model?: string })[]): DaySummary[] {
   const days = new Map<number, typeof records>();
   for (const r of records) {
     const day = startOfDay(r.time); const list = days.get(day);
     if (list) list.push(r); else days.set(day, [r]);
   }
   return [...days].map(([day, list]) => {
-    const on = list.filter((r) => r.worn && !r.charging);
-    const worn = stretches(list, nextDay(day)).reduce((sum, s) => sum + (s.kind === 'worn' ? s.to - s.from : 0), 0);
-    // Each ring has its own running total, so they must not be compared with each other.
-    const hours = [...new Set(list.map((r) => r.ring))].flatMap((ring) => hourlySteps(list.filter((r) => r.ring === ring), day));
+    const on = list.filter((r) => r.worn !== false && !r.charging);
+    const worn = list.every((r) => r.worn === null) ? null : stretches(list, nextDay(day)).reduce((sum, s) => sum + (s.kind === 'worn' ? s.to - s.from : 0), 0);
+    const hours = hourlySteps(list, day);
     return {
-      day, worn, partial: worn < FULL_DAY,
+      day, worn, partial: worn === null || worn < FULL_DAY,
       lowHeartRate: pick(on.map((r) => r.heartRate), 0.1),
       hrv: pick(on.map((r) => r.hrv), 0.5),
       temperature: pick(on.map((r) => r.temperature), 0.5),
@@ -110,7 +109,7 @@ export function drawTrends(root: HTMLElement, all: DaySummary[], from: number, c
   const text = (t: Trend, v: number) => `${v.toLocaleString([], { minimumFractionDigits: t.digits ?? 0, maximumFractionDigits: t.digits ?? 0 })}${t.unit}`;
   cursors.push((i) => {
     const d = i === null ? undefined : days.get(i);
-    const state = d ? `Worn ${(d.worn / 3_600_000).toFixed(1)} hours` : 'No records';
+    const state = !d ? 'No records' : d.worn === null ? 'Wear not known' : `Worn ${(d.worn / 3_600_000).toFixed(1)} hours`;
     time.say(i === null ? `${count} days` : date(i, true), i === null ? `${days.size} with records` : state);
     slider.setAttribute('aria-valuenow', String(i ?? count - 1));
     slider.setAttribute('aria-valuetext', i === null ? 'All days' : [date(i, true), state, ...trends.flatMap((t) => { const v = d ? t.value(d) : null; return v === null ? [] : [`${t.title} ${text(t, v)}`]; })].join(', '));
@@ -145,7 +144,7 @@ export function drawTrends(root: HTMLElement, all: DaySummary[], from: number, c
       cross.setAttribute('x1', String(x(i))); cross.setAttribute('x2', String(x(i)));
       const p = points.find((one) => one.i === i);
       const extra = p && t.bars ? [goal === null ? null : `${Math.floor(p.v / goal * 100)}% of goal`, distanceOf(p.v)].filter((s) => s !== null).join(', ') : '';
-      if (p) say(text(t, p.v), [extra, p.partial ? 'worn under 12 hours' : extra ? '' : t.about].filter(Boolean).join(', ')); else say('No reading', date(i));
+      if (p) say(text(t, p.v), [extra, days.get(p.i)!.worn === null ? 'wear not known' : p.partial ? 'worn under 12 hours' : extra ? '' : t.about].filter(Boolean).join(', ')); else say('No reading', date(i));
     });
   }
   point(null);

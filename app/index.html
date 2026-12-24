@@ -73,16 +73,29 @@
     <div id="trends-view" hidden>
       <div id="ranges" class="actions" role="group" aria-label="How many days"></div>
       <div id="trends"></div>
-      <p class="note">Each mark is one day. Hollow marks are days when the ring was worn for under 12 hours. Choose a day to open it.</p>
+      <p class="note">Each mark is one day. Hollow marks are days when the ring was worn for under 12 hours, or when we don't know. Choose a day to open it.</p>
     </div>
     <div id="day-view">
     <div id="charts"></div>
     <p id="changes" class="note flagged" hidden></p>
+    <p id="from-app" class="note" hidden>Some heart rates this day come from the aaboRing app, not straight from the ring. Going by its code, the app changes some of them before it stores them.</p>
     <details id="table-wrap"><summary>All readings for this day</summary><div class="scroll" tabindex="0" role="region" aria-label="Readings table"><table id="table"></table></div></details>
     </div>
     <div class="actions export">
       <button id="download" class="quiet" aria-haspopup="dialog">Download data</button>
       <button id="erase" class="quiet">Delete saved readings</button>
+    </div>
+  </section>
+  <section class="import" aria-labelledby="import-title">
+    <h2 id="import-title">Import from the aaboRing app</h2>
+    <p>The app erases the ring's history after it syncs, but its log files can still hold some readings: skin temperature for about two weeks, and heart rate and steps for the days you opened. Share the log files from the app, save them on this device, then choose them here.</p>
+    <p class="note">The files are read in this browser and never uploaded. Only the readings and the ring's address are kept, and they are stored like your other readings. The files also hold account details, so don't share them. Where the ring's own reading exists, open-ring shows that one.</p>
+    <p id="import-status" class="message" role="status"></p>
+    <input id="import-files" type="file" accept=".txt,text/plain" multiple hidden>
+    <div class="actions">
+      <button id="import-choose" class="quiet">Choose log files</button>
+      <button id="import-add" class="main" hidden>Add readings</button>
+      <button id="import-cancel" class="quiet" hidden>Cancel</button>
     </div>
   </section>
   <details id="log-wrap" hidden><summary>Bluetooth messages</summary><p class="note">These include your health readings, ring address and serial number. Check what you copy before sharing it.</p><pre id="log" tabindex="0"></pre></details>

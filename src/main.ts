@@ -3,12 +3,14 @@ import '@fontsource-variable/imbue/standard.css';
 import './base.css';
 import './style.css';
 import { Account } from './account';
+import { APP_MODEL, isImported, tidyImports, type AppLogs } from './app-log';
 import { setUpAccountPanel } from './account-panel';
 import { cleanUp } from './clean-up';
 import { clock, drawCharts, drawDial, nearest, nextDay, spacing, startOfDay, type Cursor } from './charts';
 import { connect, isSupported } from './core/bluetooth';
 import type { Packet } from './core/session';
 import { RingError } from './core/transport';
+import { setUpImportPanel } from './import-panel';
 import { openRing, ringById, rings } from './rings';
 import type { AppChange, HistoryRecord, Measurement, Ring } from './rings/types';
 import { sampleDays } from './sample';
@@ -119,7 +121,9 @@ function render(): void {
   const latest = today.findLast((r) => r.heartRate !== null);
   centre = latest ? [String(latest.heartRate), `bpm at ${when(latest.time)}`] : ['–', 'No readings yet'];
   if (!stop) show(centre);
-  $('dial-text').textContent = day === null ? 'No saved readings.' : `${today.filter((r) => r.worn && !r.charging).length} of ${today.length} readings on ${new Date(day).toLocaleDateString([], { day: 'numeric', month: 'long' })} were taken while the ring was worn.`;
+  const fromRing = today.filter((r) => !isImported(r)); const worn = fromRing.filter((r) => r.worn && !r.charging).length; const fromApp = today.length - fromRing.length;
+  const logged = fromApp ? `${fromApp} ${fromApp === 1 ? 'reading' : 'readings'} from the aaboRing app's logs, which don't say when the ring was worn.` : '';
+  $('dial-text').textContent = day === null ? 'No saved readings.' : [fromRing.length ? `${worn} of ${fromRing.length} readings on ${new Date(day).toLocaleDateString([], { day: 'numeric', month: 'long' })} were taken while the ring was worn.` : '', logged].filter(Boolean).join(' ');
   if (day === null) { redraw = () => {}; return; }
   if (days.length < 2) view = 'day';
   $('views').hidden = days.length < 2;
@@ -131,7 +135,8 @@ function render(): void {
   button('previous').onclick = () => { day = days[index - 1]!; render(); };
   button('next').onclick = () => { day = days[index + 1]!; render(); };
   $('day-title').textContent = new Date(day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + (sample ? ' (sample data)' : '');
-  $('day-about').textContent = `${today.length} records from the ring, ${today.filter((r) => r.worn && !r.charging).length} of them while worn. Point at the ring or a chart to read any moment.`;
+  $('day-about').textContent = [fromRing.length ? `${fromRing.length} records from the ring, ${worn} of them while worn.` : '', logged, 'Point at the ring or a chart to read any moment.'].filter(Boolean).join(' ');
+  $('from-app').hidden = !today.some((r) => isImported(r) && r.heartRate !== null);
   // The newest reading of each measure that day.
   const vital = (name: string, tint: string, unit: string, value: (r: HistoryRecord) => number | null) => {
     const r = today.findLast((one) => value(one) !== null); if (!r) return [];
@@ -171,7 +176,7 @@ function render(): void {
   const t = (v: number | null, unit = '') => (v === null ? '' : `${v}${unit}`);
   tbody.append(...today.toReversed().map((r) => row('td', [
     clock(r.time), t(r.heartRate), t(r.hrv, ' ms'), t(r.spo2, '%'), t(r.respiration), t(degrees(r.temperature), ` ${temperatureUnit()}`), t(r.steps), t(r.battery, '%'),
-    r.charging ? 'Charging' : r.workout ? 'Workout' : r.worn ? 'Worn' : 'Not worn',
+    r.charging ? 'Charging' : r.workout ? 'Workout' : r.worn === null ? 'Not known, from the app' : r.worn ? 'Worn' : 'Not worn',
     changes(r).map((c) => `${{ spo2: 'oxygen', heartRate: 'heart rate', worn: 'state' }[c.field]} as ${c.becomes}`).join(', '),
   ])));
   $('table').replaceChildren(thead, tbody);
@@ -192,7 +197,7 @@ function onPacket(p: Packet): void {
 }
 async function loadSaved(): Promise<void> {
   sample = false;
-  saved = store ? await store.all() : [];
+  saved = store ? tidyImports(await store.all()) : [];
 }
 
 async function start(anyName = false): Promise<void> {
@@ -228,7 +233,7 @@ async function start(anyName = false): Promise<void> {
     if (sample) { await loadSaved(); day = null; }
     ringId = info?.address ?? link.id;
     // The nameless fallback must not relabel readings already saved from a known model.
-    model = definition.names.length ? definition.id : saved.find((r) => r.ring === ringId)?.model ?? definition.id;
+    model = definition.names.length ? definition.id : saved.find((r) => r.ring === ringId && !isImported(r))?.model ?? definition.id;
     if (ring !== client) return;
     showDevice = () => facts('device', [
       ['Ring', [link.name, info?.color?.toLowerCase(), info?.size ? `size ${info.size}` : ''].filter(Boolean).join(', ')],
@@ -268,7 +273,7 @@ async function sync(notice = ''): Promise<void> {
     else { saved = result.records.map((r) => ({ ...r, model: as })); added = result.records.length; }
     day = null; render();
     const newest = result.records.at(-1);
-    tell(result.expected === 0 ? saved.some((r) => r.ring === from) ? 'Nothing new on the ring.' : 'The ring has no stored readings. The official app may clear them after it syncs, so wear the ring for a while and try again.'
+    tell(result.expected === 0 ? saved.some((r) => r.ring === from && !isImported(r)) ? 'Nothing new on the ring.' : 'The ring has no stored readings. The official app may clear them after it syncs, so wear the ring for a while and try again.'
       : !result.complete ? `Copied ${result.records.length} of ${result.expected} readings before the ring stopped sending. Copy again to get the rest.`
       : newest && newest.time > Date.now() + 120_000 ? `Copied ${added} new readings, but the ring's clock is ahead of this device, so times may be wrong.`
       : added === 0 ? 'Already up to date. Nothing new on the ring.' : `Copied ${added} new ${added === 1 ? 'reading' : 'readings'}.`);
@@ -349,6 +354,21 @@ button('erase').onclick = async () => {
 };
 $<HTMLDetailsElement>('log-wrap').ontoggle = () => { $('log').textContent = packets.join('\n'); };
 
+/** Saves readings from the official app's logs under their own model, so they are never taken for the ring's. */
+async function addImported({ rings: found }: AppLogs): Promise<string> {
+  const newest = Math.max(...found.map((f) => f.records.at(-1)!.time)); const total = found.reduce((n, f) => n + f.records.length, 0);
+  let added = total;
+  if (store) { added = 0; for (const f of found) added += await store.save(f.ring, APP_MODEL, f.records); await loadSaved(); }
+  else {
+    const kept = sample ? [] : saved; sample = false;
+    saved = tidyImports([...kept, ...found.flatMap((f) => f.records.map((r) => ({ ...r, ring: f.ring, model: APP_MODEL })))].sort((a, b) => a.time - b.time));
+  }
+  day = startOfDay(newest); render();
+  const text = added === 0 ? 'These readings were already here.' : `Added ${added.toLocaleString()} ${added === 1 ? 'reading' : 'readings'}.${added < total ? ' The rest were already here.' : ''}`;
+  return [text, await saveOnline()].filter(Boolean).join(' ');
+}
+setUpImportPanel(addImported);
+
 for (const v of ['day', 'trends'] as const) button(`view-${v}`).onclick = () => { view = v; render(); };
 
 let width = 0;
@@ -363,8 +383,9 @@ function savedRings(): [string, string][] {
   if (sample) return [];
   return [...new Set(saved.map((r) => r.ring))].map((address) => {
     const records = saved.filter((r) => r.ring === address);
-    const last = records.at(-1)!;
-    return [`${ringById(last.model)?.label ?? last.model}, ending ${last.ring?.slice(-5)}`, `${records.length} readings, last on ${new Date(last.time).toLocaleDateString([], { day: 'numeric', month: 'long' })}`];
+    const last = records.at(-1)!; const id = records.findLast((r) => !isImported(r))?.model;
+    const name = id === undefined ? 'From the aaboRing app' : ringById(id)?.label ?? id;
+    return [address === APP_MODEL ? name : `${name}, ending ${address?.slice(-5)}`, `${records.length} readings, last on ${new Date(last.time).toLocaleDateString([], { day: 'numeric', month: 'long' })}`];
   });
 }
 

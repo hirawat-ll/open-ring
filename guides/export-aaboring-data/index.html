@@ -34,7 +34,7 @@
     <li>Choose <strong>Download data</strong>, then <strong>Spreadsheet</strong> for a CSV file, or <strong>Full data</strong> for a JSON file. The file holds every reading saved in your browser, not just the day on screen.</li>
   </ol>
   <h2>What is in the file</h2>
-  <p>The ring stores one record every five minutes. An empty cell means the ring sent no reading. Nothing is filled in.</p>
+  <p>The ring stores one record every five minutes. An empty cell means there was no reading. Nothing is filled in.</p>
   <div class="scroll" tabindex="0" role="region" aria-label="Columns in the CSV file"><table>
     <thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead>
     <tbody>
@@ -52,10 +52,18 @@
   <p>The file holds health data. Think before you share it. It leaves out the ring's Bluetooth address.</p>
   <h2>What you can't export this way</h2>
   <ul>
-    <li><strong>Older history.</strong> Once the official app has synced and erased the ring, open-ring can't bring those readings back.</li>
+    <li><strong>Older history.</strong> Once the official app has synced and erased the ring, open-ring can't bring those readings back from the ring. The app's log files may still hold some of them: see below.</li>
     <li><strong>Sleep stages.</strong> open-ring doesn't work them out.</li>
     <li><strong>Some oxygen history, perhaps.</strong> We wrote support for the ring's oxygen records by reading code, and have not seen one from a real ring.</li>
   </ul>
+  <h2>Import from the aaboRing app's log files</h2>
+  <p>The aaboRing app keeps log files on the phone for five days. The ones we looked at, from version 3.0.50, held about two weeks of skin temperature, and heart rate and steps for the days opened in the app.</p>
+  <ol>
+    <li>Share the log files from the aaboRing app and save them on the device where you use open-ring.</li>
+    <li><a href="/app/">Open the app</a>, go to <strong>Import from the aaboRing app</strong> and choose <strong>Choose log files</strong>. You can pick several at once.</li>
+    <li>Check what was found, then choose <strong>Add readings</strong>.</li>
+  </ol>
+  <p>Imported readings have <code>aaboring-app</code> in the <code>model</code> column. Their <code>worn</code> and <code>raw</code> cells are empty, because the logs don't say. The app may already have changed some heart rates. The logs also hold account details, so don't share them.</p>
   <h2>Read next</h2>
   <ul><li><a href="/guides/aaboring-app-readings/">Does the aaboRing app change your readings?</a></li><li><a href="/guides/aaboring-not-connecting/">aaboRing not connecting?</a></li></ul>
   <p class="note">Updated <time datetime="2026-12-23">23 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>

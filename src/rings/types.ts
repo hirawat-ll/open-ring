@@ -71,11 +71,12 @@ export interface HistoryRecord {
   id: number;
   /** Unix time in milliseconds. */
   time: number;
-  worn: boolean;
-  charging: boolean;
-  workout: boolean;
-  motion: number;
-  /** Beats per minute exactly as the ring sent it. */
+  /** Null in these four means the source doesn't say. A ring always does. */
+  worn: boolean | null;
+  charging: boolean | null;
+  workout: boolean | null;
+  motion: number | null;
+  /** Beats per minute exactly as the ring sent it, or as the official app logged it. */
   heartRate: number | null;
   /** Percent. */
   spo2: number | null;
@@ -90,7 +91,7 @@ export interface HistoryRecord {
   /** Running total since the ring last reset its counter. */
   steps: number | null;
   battery: number | null;
-  /** The original message in hex, so every reading can be checked. */
+  /** The original message in hex, so every reading can be checked. Empty for imported readings. */
   raw: string;
 }
 
