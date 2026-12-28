@@ -121,9 +121,9 @@ function render(): void {
   const latest = today.findLast((r) => r.heartRate !== null);
   centre = latest ? [String(latest.heartRate), `bpm at ${when(latest.time)}`] : ['–', 'No readings yet'];
   if (!stop) show(centre);
-  const fromRing = today.filter((r) => !isImported(r)); const worn = fromRing.filter((r) => r.worn && !r.charging).length; const fromApp = today.length - fromRing.length;
+  const fromRing = today.filter((r) => !isImported(r)); const worn = fromRing.filter((r) => r.worn && !r.charging).length; const saysWorn = fromRing.some((r) => r.worn !== null); const fromApp = today.length - fromRing.length;
   const logged = fromApp ? `${fromApp} ${fromApp === 1 ? 'reading' : 'readings'} from the aaboRing app's logs, which don't say when the ring was worn.` : '';
-  $('dial-text').textContent = day === null ? 'No saved readings.' : [fromRing.length ? `${worn} of ${fromRing.length} readings on ${new Date(day).toLocaleDateString([], { day: 'numeric', month: 'long' })} were taken while the ring was worn.` : '', logged].filter(Boolean).join(' ');
+  $('dial-text').textContent = day === null ? 'No saved readings.' : [saysWorn ? `${worn} of ${fromRing.length} readings on ${new Date(day).toLocaleDateString([], { day: 'numeric', month: 'long' })} were taken while the ring was worn.` : fromRing.length ? `${fromRing.length} records from the ring, which doesn't say when it was worn.` : '', logged].filter(Boolean).join(' ');
   if (day === null) { redraw = () => {}; return; }
   if (days.length < 2) view = 'day';
   $('views').hidden = days.length < 2;
@@ -135,7 +135,7 @@ function render(): void {
   button('previous').onclick = () => { day = days[index - 1]!; render(); };
   button('next').onclick = () => { day = days[index + 1]!; render(); };
   $('day-title').textContent = new Date(day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + (sample ? ' (sample data)' : '');
-  $('day-about').textContent = [fromRing.length ? `${fromRing.length} records from the ring, ${worn} of them while worn.` : '', logged, 'Point at the ring or a chart to read any moment.'].filter(Boolean).join(' ');
+  $('day-about').textContent = [fromRing.length ? saysWorn ? `${fromRing.length} records from the ring, ${worn} of them while worn.` : `${fromRing.length} records from the ring, which doesn't say when it was worn.` : '', logged, 'Point at the ring or a chart to read any moment.'].filter(Boolean).join(' ');
   $('from-app').hidden = !today.some((r) => isImported(r) && r.heartRate !== null);
   // The newest reading of each measure that day.
   const vital = (name: string, tint: string, unit: string, value: (r: HistoryRecord) => number | null) => {
@@ -176,7 +176,7 @@ function render(): void {
   const t = (v: number | null, unit = '') => (v === null ? '' : `${v}${unit}`);
   tbody.append(...today.toReversed().map((r) => row('td', [
     clock(r.time), t(r.heartRate), t(r.hrv, ' ms'), t(r.spo2, '%'), t(r.respiration), t(degrees(r.temperature), ` ${temperatureUnit()}`), t(r.steps), t(r.battery, '%'),
-    r.charging ? 'Charging' : r.workout ? 'Workout' : r.worn === null ? 'Not known, from the app' : r.worn ? 'Worn' : 'Not worn',
+    r.charging ? 'Charging' : r.workout ? 'Workout' : r.worn === null ? isImported(r) ? 'Not known, from the app' : 'Not known' : r.worn ? 'Worn' : 'Not worn',
     changes(r).map((c) => `${{ spo2: 'oxygen', heartRate: 'heart rate', worn: 'state' }[c.field]} as ${c.becomes}`).join(', '),
   ])));
   $('table').replaceChildren(thead, tbody);
@@ -277,6 +277,7 @@ async function sync(notice = ''): Promise<void> {
       : !result.complete ? `Copied ${result.records.length} of ${result.expected} readings before the ring stopped sending. Copy again to get the rest.`
       : newest && newest.time > Date.now() + 120_000 ? `Copied ${added} new readings, but the ring's clock is ahead of this device, so times may be wrong.`
       : added === 0 ? 'Already up to date. Nothing new on the ring.' : `Copied ${added} new ${added === 1 ? 'reading' : 'readings'}.`);
+    if (result.clockWrong) say(`${$('message').textContent} The ring's clock shows another date, so the times are wrong and its current day was left out. Syncing once with the ring's official app should set the clock.`);
     const shown = $('message').textContent;
     cleaning = client;
     void saveOnline().then(async (outcome) => {

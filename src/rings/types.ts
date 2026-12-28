@@ -71,7 +71,7 @@ export interface HistoryRecord {
   id: number;
   /** Unix time in milliseconds. */
   time: number;
-  /** Null in these four means the source doesn't say. A ring always does. */
+  /** Null in these four means the source doesn't say. Some rings never do. */
   worn: boolean | null;
   charging: boolean | null;
   workout: boolean | null;
@@ -106,6 +106,8 @@ export interface HistoryResult {
   expected: number;
   /** False when the ring stopped sending early. The records received are still good. */
   complete: boolean;
+  /** True when the ring's own date is more than a day away from this device's. Its times can't be trusted. */
+  clockWrong?: boolean;
 }
 
 export type AppChange = { field: 'heartRate' | 'spo2' | 'worn'; becomes: string };

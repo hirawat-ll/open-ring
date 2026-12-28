@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="description" content="open-ring is tested on one ring, the aaboRing Plus (SR09). Newer aaboRings may work. boAt and Ultrahuman rings are planned but not supported yet.">
+<meta name="description" content="open-ring is tested on the aaboRing Plus (SR09), with early support for the boAt Smart Ring Active. Ultrahuman rings are planned.">
 <title>Which smart rings work with open-ring?</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -19,13 +19,14 @@
 <article>
   <p class="crumbs"><a href="/">Home</a></p>
   <h1>Which smart rings work with open-ring?</h1>
-  <p class="lede">One is tested: the aaboRing Plus, model SR09, on firmware 1.4.4. Newer aaboRings may work, but nobody has tried them. boAt and Ultrahuman rings are planned and can't be read yet.</p>
+  <p class="lede">One is tested: the aaboRing Plus, model SR09, on firmware 1.4.4. The boAt Smart Ring Active has early support, partly tested. Newer aaboRings may work, but nobody has tried them. Ultrahuman rings are planned and can't be read yet.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Rings and their support"><table>
     <thead><tr><th scope="col">Ring</th><th scope="col">Bluetooth name starts with</th><th scope="col">Status</th></tr></thead>
     <tbody>
       <tr><td>aaboRing Plus</td><td><code>SR09</code></td><td>Tested on one ring</td></tr>
       <tr><td>Newer aaboRings, such as aaboRing 4</td><td><code>SR23</code>, <code>SR28</code>, <code>aaboRing4</code></td><td>Not tried. Basic readings are likely, history is unknown.</td></tr>
-      <tr><td>boAt</td><td></td><td>Planned, not supported</td></tr>
+      <tr><td>boAt Smart Ring Active</td><td><code>boAtring Active</code></td><td>Early support. Battery, steps and stored heart rate read from one real ring, which also connected in Chrome. Live heart rate not yet seen from one.</td></tr>
+      <tr><td>Other boAt rings</td><td></td><td>Not supported</td></tr>
       <tr><td>Ultrahuman</td><td></td><td>Planned, not supported</td></tr>
     </tbody>
   </table></div>
@@ -51,7 +52,7 @@
     <li><a href="https://github.com/hirawat-ll/open-ring/issues">Tell us the model and what worked</a>. Bluetooth messages hold personal data, so <a href="https://github.com/hirawat-ll/open-ring/blob/main/CONTRIBUTING.md#remove-personal-data">remove it first</a>.</li>
   </ol>
   <p>If you write code, see <a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/ADDING_A_RING.md">how to add a ring</a>.</p>
-  <p class="note">Updated <time datetime="2026-12-23">23 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+  <p class="note">Updated <time datetime="2026-12-28">28 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
 </article>
 </main>
 <!--footer-->

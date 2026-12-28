@@ -1,6 +1,6 @@
 # Adding another ring
 
-Only one ring has been tested: an SR09 on firmware 1.4.4. This page covers what we know about the others and how to add yours.
+Only one ring has been fully tested: an SR09 on firmware 1.4.4. A boAt Smart Ring Active is partly tested: see [its protocol](COLMI.md). This page covers what we know about the others and how to add yours.
 
 ## Which rings might work
 
@@ -24,6 +24,8 @@ Byte 18 of the `87` device info reply gives the model:
 | | | `32` | SR28C | `61` | SR31C |
 
 `00` means an older ring. Byte 15 then tells them apart: `00` SR03, `01` SR09 (SR09N if byte 14 is `02`), `02` SR23. The ring we tested sends `00` and `01`.
+
+Rings that share the Colmi R02's protocol may need only a new entry in `src/rings/colmi/index.ts`. Those have service `6E40FFF0`.
 
 Other brands sell rings from the same maker, so a ring without the aabo name may work too.
 
@@ -59,6 +61,7 @@ src/
     types.ts  what a ring must provide
     index.ts  the list of rings
     nexring/  one protocol: definitions, client, parsers
+    colmi/    another protocol, used by boAt
 ```
 
 ### Same protocol as the SR09

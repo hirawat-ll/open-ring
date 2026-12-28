@@ -23,7 +23,8 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `src/core/bluetooth.ts` | Web Bluetooth: the ring picker, and matching a device to a ring |
 | `src/rings/types.ts` | `RingDefinition` and `Ring`: what each ring must provide, and the shape of readings |
 | `src/rings/index.ts` | The list of rings, and `openRing()` |
-| `src/rings/nexring/` | The one supported family: definitions, client, message parsers, and what the official app changes |
+| `src/rings/nexring/` | The aaboRing family: definitions, client, message parsers, and what the official app changes |
+| `src/rings/colmi/` | The Colmi R02 family, used by boAt. Heart rate, steps and battery only. It never erases. |
 | `src/store.ts` | IndexedDB storage, CSV and JSON export |
 | `src/account.ts`, `src/account-panel.ts` | Optional account: sign-in and sync, and its dialog |
 | `src/preferences.ts`, `src/preferences-panel.ts` | Steps goal, units and clock style, and their dialog. They change what is shown, never what is stored or exported. |
@@ -41,6 +42,7 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `src/sample.ts` | Made-up data for the demo |
 | `test/` | Same layout as `src/`. `fake-ring.ts` simulates a radio link; `toy-ring.ts` is a tiny ring with its own protocol. |
 | `docs/PROTOCOL.md` | The NexRing message format. Update it with any protocol change. |
+| `docs/COLMI.md` | The same for boAt and other Colmi-family rings |
 | `docs/ADDING_A_RING.md` | Other models and how to support them |
 | `docs/ACCOUNTS.md` | What accounts store, how, and how to publish |
 | `docs/SLEEP.md` | Plan for estimating sleep. Not built. |
@@ -68,6 +70,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 - Imported readings must stay recognisable (`isImported()`), and never replace or outrank the ring's own.
 - The official app's logs hold a sign-in token and account details. Never add a real one to the repo.
 - NexRing numbers are little-endian, but the address in the `87` reply is reversed.
+- Colmi-family rings keep local time with no zone, and their clock may be years out. Never set it: that is a write.
 - One notification can hold several 20-byte frames. `Session` splits them with the ring's codec.
 - The acknowledgement (`80`) can arrive before or after the data. Battery sends none.
 - Oxygen outside 70 to 100 means no reading.

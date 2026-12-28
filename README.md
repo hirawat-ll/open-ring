@@ -53,7 +53,9 @@ Tested on one ring: model SR09, firmware 1.4.4.
 | Sleep times | Not built. There is [a plan](docs/SLEEP.md). |
 | Sleep stages, workouts, clock setting | Not built |
 
-Rings from boAt and Ultrahuman are planned, and not supported yet.
+The boAt Smart Ring Active has early support, for battery, steps and heart rate. Battery, steps and stored heart rate were read from one real ring. Live heart rate is written from other projects' notes and not yet seen from a boAt ring. It has been connected in Chrome. See [its protocol](docs/COLMI.md).
+
+Ultrahuman rings are planned, and not supported yet.
 
 Newer aabo rings use the same basic messages, but nobody has tried them. Each ring is one small definition, so support is easy to add: see [Adding another ring](docs/ADDING_A_RING.md).
 
