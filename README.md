@@ -15,7 +15,7 @@ Read your aaboRing over Bluetooth, in your browser. No app install, and no accou
 - Marks each reading that the official app's code would change
 - Imports skin temperature, heart rate and steps from the official app's log files, kept apart from the ring's own readings
 - Keeps everything in your browser, with CSV and JSON export
-- Optional account that stores an encrypted copy, to see your readings in other browsers
+- Optional account that stores an encrypted copy of your readings and preferences, to use in other browsers
 
 Unofficial, and not connected with aabo. Not a medical device.
 

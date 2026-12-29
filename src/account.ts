@@ -1,3 +1,4 @@
+import { preferencesCopy } from './preferences';
 import type { HistoryRecord } from './rings/types';
 import type { RecordStore, SavedAccount, StoredRecord } from './store';
 import { deriveKeys, newWrappedKey, rewrapKey, seal, unseal, unwrapKey } from './vault';
@@ -58,14 +59,35 @@ export class Account {
       if (before && before.username !== name) throw new AccountError(`This browser still holds readings for ${before.username}. Sign that account out first.`);
       const { auth, wrap } = await deriveKeys(name, password);
       await this.store.startAccount({ username: name, key: await unwrapKey(wrap, await wrappedKey(name, auth, wrap)), cursor: 0, expired: false });
+      if (!before) preferencesCopy.joined();
     });
   }
 
-  /** Fetches readings from other browsers, then uploads the ones only this browser has. */
+  /** Brings the account's preferences and this browser's together. Returns false if nobody is signed in. */
+  syncPreferences(): Promise<boolean> {
+    return exclusive(async () => {
+      const account = await this.store.account();
+      if (account) await this.syncPreferencesNow(account);
+      return account !== null;
+    });
+  }
+  private async syncPreferencesNow({ key }: SavedAccount): Promise<void> {
+    const { data } = await this.call<{ data: string | null }>('GET', 'preferences');
+    let held: unknown = null;
+    try { if (data !== null) held = await unseal(key, data); }
+    catch { throw new AccountError("The preferences in your account couldn't be unlocked."); }
+    const send = preferencesCopy.merge(held);
+    if (!send) return;
+    await this.call('PUT', 'preferences', { data: await seal(key, send) });
+    preferencesCopy.saved(send);
+  }
+
+  /** Syncs preferences, fetches readings from other browsers, then uploads the ones only this browser has. */
   sync(): Promise<{ received: number; sent: number }> { return exclusive(() => this.syncNow()); }
   private async syncNow(): Promise<{ received: number; sent: number }> {
     const account = await this.store.account();
     if (!account) return { received: 0, sent: 0 };
+    await this.syncPreferencesNow(account);
     let received = 0; let sent = 0; let { cursor } = account;
     for (let more = true; more;) {
       const page = await this.call<BatchPage>('GET', `batches?after=${cursor}`);
@@ -116,12 +138,13 @@ export class Account {
     });
   }
 
-  /** Uploads what is left, then removes the account and its readings from this browser. `force` skips the server. */
+  /** Uploads what is left, then removes the account, its readings and its preferences from this browser. `force` skips the server. */
   signOut(force = false): Promise<void> {
     return exclusive(async () => {
       if (!force) { await this.syncNow(); await this.call('POST', 'logout'); }
       else await this.call('POST', 'logout').catch(() => {});
       await this.store.endAccount(true);
+      preferencesCopy.clear();
     });
   }
   /** Deletes readings from the account and this browser. */
@@ -131,7 +154,7 @@ export class Account {
       await this.store.clear();
     });
   }
-  /** Deletes the account and all it stores. Readings stay in this browser. */
+  /** Deletes the account and all it stores. Readings and preferences stay in this browser. */
   deleteAccount(): Promise<void> {
     return exclusive(async () => { await this.call('DELETE', 'account'); await this.store.endAccount(false); });
   }

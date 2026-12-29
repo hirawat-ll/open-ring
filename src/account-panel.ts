@@ -1,4 +1,5 @@
 import type { Account } from './account';
+import { preferences } from './preferences';
 
 const $ = <T extends Element = HTMLElement>(id: string): T => document.getElementById(id) as unknown as T;
 
@@ -7,6 +8,8 @@ interface Page {
   rings(): [string, string][];
   /** The saved readings changed. */
   reload(): Promise<void>;
+  /** The account brought other preferences, or signing out reset them. */
+  preferencesChanged(): void;
 }
 
 /** The account dialog. Returns a function that syncs, if someone is signed in, and says how it went. */
@@ -29,7 +32,7 @@ export function setUpAccountPanel(account: Account, page: Page): () => Promise<s
     $('account-form').hidden = open;
     $('account-about').hidden = $('sign-up').hidden = now !== null;
     $('account-in').hidden = now === null;
-    $('account-sync').hidden = $('account-delete').hidden = change.hidden = !open;
+    $('account-sync').hidden = $('delete-wrap').hidden = change.hidden = !open;
     username.readOnly = now !== null;
     if (now) username.value = $<HTMLInputElement>('password-user').value = now.username;
     const rings = page.rings();
@@ -40,12 +43,17 @@ export function setUpAccountPanel(account: Account, page: Page): () => Promise<s
     }));
     $('account-none').hidden = rings.length > 0;
   }
+  /** Runs a job that may change the preferences, and tells the page if it did. */
+  async function watch<T>(job: () => Promise<T>): Promise<T> {
+    const before = preferences();
+    try { return await job(); } finally { if (preferences() !== before) page.preferencesChanged(); }
+  }
   /** Runs one action with the buttons off, then shows the result. */
   async function run(busy: string, job: () => Promise<string>): Promise<void> {
     for (const b of buttons) b.disabled = true;
     status(busy);
     let result: string;
-    try { result = await job(); } catch (e) { result = problem(e); }
+    try { result = await watch(job); } catch (e) { result = problem(e); }
     for (const b of buttons) b.disabled = false;
     await show(); status(result);
   }
@@ -91,7 +99,7 @@ export function setUpAccountPanel(account: Account, page: Page): () => Promise<s
     }
     username.value = '';
     await page.reload();
-    return 'Signed out. Your readings were removed from this browser.';
+    return 'Signed out. Your readings and preferences were removed from this browser.';
   });
   $('account-delete').onclick = () => {
     if (!confirm('Delete your account and everything stored in it? This cannot be undone. Readings in this browser stay here.')) return;
@@ -108,7 +116,7 @@ export function setUpAccountPanel(account: Account, page: Page): () => Promise<s
     if (!now) return '';
     try {
       if (now.expired) throw new Error('Your sign-in has expired. Choose your username at the top to sign in again.');
-      const { received } = await account.sync();
+      const { received } = await watch(() => account.sync());
       if (received) await page.reload();
       return 'Saved to your account.';
     } catch (e) { return `Not saved to your account yet. ${problem(e)}`; } finally { await show(); }

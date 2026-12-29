@@ -3,19 +3,24 @@ body { background: radial-gradient(900px 640px at 22% 40px, #51303a, transparent
 h3 { font-size: 1.05rem; font-weight: 500; }
 .message { margin: 0 0 20px; padding: 12px 18px; background: var(--panel); border: 1px solid var(--metal); border-radius: 12px; }
 .message:empty { margin: 0; padding: 0; border: 0; }
+/* One line about where the readings come from: the connected ring, or sample data. */
+.strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin: 0 0 20px; padding: 10px 12px 10px 20px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 82%, transparent); }
+.strip p { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; } .strip p span { color: var(--soft); }
+.strip progress, .strip details { flex-basis: 100%; } .strip details { margin: 0; } .strip summary { font-weight: 400; color: var(--soft); } .strip .facts { padding-bottom: 10px; }
 .top { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 64px; align-items: center; padding-block: 8px 40px; }
 #big { font-size: 6rem; }
 .side { display: grid; gap: 24px; justify-items: start; }
-.side > .actions:not(:has(> :not([hidden]))) { display: none; }
 .intro { display: grid; gap: 16px; } .intro ol { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; font-size: 1.1rem; max-width: 32em; } .intro li::marker { color: var(--soft); font-weight: 600; }
-.day-head { display: grid; gap: 12px; } .day-head .actions { margin-top: 4px; } .day-head { gap: 18px; width: 100%; } .day-head h2 { font-size: 3.5rem; }
-.vitals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 0; }
-.vitals div { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 82%, transparent); } .vitals div[class=''] { --tint: var(--metal); }
-.vitals dt { color: var(--soft); font-size: .88rem; } .vitals dt::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--tint); vertical-align: 1px; } .vitals dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; }
+.day-head { display: grid; gap: 18px; width: 100%; } .day-head h2 { font-size: 3.5rem; }
+.day-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .day-title .actions { flex-wrap: nowrap; }
+.vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.vitals:empty { display: none; }
+.vitals div { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 82%, transparent); }
+.vitals dt, #walk-label { color: var(--soft); font-size: .88rem; } .vitals dt::before, #walk-label::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--tint); vertical-align: 1px; } .vitals dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; margin: 0; }
 .facts dt { color: var(--soft); } .facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 progress { width: 100%; accent-color: var(--ink); }
-.walk { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 82%, transparent); } .walk p { margin: 0; } .walk progress { display: block; margin-top: 8px; accent-color: var(--tint); }
+.walk { margin-top: -10px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 82%, transparent); } .walk p { margin: 0; } .walk strong { font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; } .walk span { color: var(--soft); } .walk progress { display: block; margin-top: 8px; accent-color: var(--tint); }
 .flagged { margin-top: 14px; }
 .flagged::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 8px; border: 1.5px solid var(--ink); border-radius: 50%; vertical-align: -2px; }
 details { margin-top: 18px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; display: list-item; align-content: center; }
@@ -23,8 +28,8 @@ details { margin-top: 18px; } summary { cursor: pointer; font-weight: 600; min-h
 table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { position: sticky; top: 0; background: var(--page); color: var(--soft); font-weight: 600; }
-.export { margin-top: 20px; }
-.import { display: grid; gap: 12px; margin-top: 40px; padding: 24px; border: 1px solid var(--line); border-radius: 20px; } .import p { margin: 0; max-width: 44em; } .import .message:empty { display: none; }
+.about { display: grid; gap: 8px; margin-bottom: 14px; }
+dialog section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); } dialog section > .actions { margin-top: 12px; } .import .message { margin: 12px 0 0; } .import .message:empty { display: none; } .import details { margin-top: 6px; }
 pre { background: var(--panel); padding: 16px; overflow: auto; max-height: 320px; font-size: 13px; }
 dialog { width: min(520px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
@@ -32,16 +37,21 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .choices { display: grid; gap: 10px; margin-block: 16px; } .choices button { flex-direction: column; align-items: flex-start; padding: 12px 18px; border-radius: 14px; text-align: left; } .choices span { color: var(--soft); font-weight: 400; font-size: .92rem; }
 dialog label { display: block; font-weight: 600; margin-bottom: 4px; }
 dialog :is(input, select) { display: block; width: 100%; min-height: 44px; margin-bottom: 14px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--metal); border-radius: 10px; }
-dialog .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: end; } dialog .note + .note { margin-top: 10px; }
+dialog .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: end; } dialog .note + .note { margin-top: 10px; } dialog details .actions { margin-top: 12px; }
 dialog input:read-only { background: transparent; }
+#account-in h3 { margin-top: 18px; } #account-in > .actions { margin-top: 16px; } h3:has(+ .facts:empty) { display: none; } dialog details { margin-top: 10px; }
 dialog .facts { grid-template-columns: 1fr; gap: 0; margin-block: 8px 20px; } dialog .facts dd { margin-bottom: 8px; }
 footer { color: var(--soft); font-size: .92rem; padding-block: 28px 40px; } footer p { margin: 0 0 4px; }
-@media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); gap: 28px; } .dial-wrap { max-width: 440px; } }
-@media (max-width: 480px) { .bar, main, footer { padding-inline: 16px; } #big { font-size: 4rem; } #big-label { max-width: 8em; } .day-head h2 { font-size: 2.6rem; } .vitals div { padding: 12px; } .vitals dd { font-size: 1.1rem; } .bar .actions { display: contents; } .bar h1 { margin-right: auto; } .bar button:not(#account, .icon) { flex: 1 1 40%; padding-inline: 10px; white-space: nowrap; } }
-.views { padding-block: 16px 12px; }
-#ranges { padding-bottom: 4px; } #trends { margin-bottom: 14px; }
-.actions button[aria-pressed=true] { background: var(--button); border-color: var(--button); color: var(--button-ink); }
-button.icon { width: 44px; padding: 0; } .icon svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); gap: 28px; } .dial-wrap { max-width: 440px; }
+  /* The date and its arrows go above the dial, so both stay in view while changing days. */
+  .top { gap: 18px; } .side, .day-head { display: contents; } .day-title { order: -1; } }
+@media (max-width: 480px) { .bar, main, footer { padding-inline: 16px; } #big { font-size: 4rem; } #big-label { max-width: 8em; } .day-head h2 { font-size: 2.6rem; } .vitals div { padding: 12px; } .vitals dd { font-size: 1.1rem; } .bar { gap: 8px; } .bar .actions { display: contents; } .bar h1 { margin-right: auto; } .bar .home span { display: none; } .bar button:not(.icon) { padding-inline: 16px; } #connect { flex: 1 1 100%; } .walk { padding: 12px; } .views .switch button { padding-inline: 13px; white-space: nowrap; } .strip { padding-left: 16px; } }
+.views { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 20px; } #trends { margin-bottom: 14px; } #trends .clock { background: var(--panel); border-radius: 16px; margin-bottom: 8px; }
+.switch { display: flex; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--panel) 82%, transparent); }
+.switch button { border-color: transparent; background: none; color: var(--soft); padding-inline: 18px; } .switch button:hover { color: var(--ink); }
+.switch button[aria-pressed=true] { background: var(--button); color: var(--button-ink); }
+button.icon { width: 44px; padding: 0; } .icon svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#account { display: block; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plot .goal { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 4; }
 #trends .chart svg { cursor: pointer; }
 .chart .partial { fill: var(--panel); stroke: var(--tint); stroke-width: 1.5; }

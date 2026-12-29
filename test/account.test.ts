@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { Account } from '../src/account';
 import { cleanUp } from '../src/clean-up';
+import { DEFAULTS, loadPreferences, preferences, setPreferences } from '../src/preferences';
 import type { HistoryResult, Ring } from '../src/rings/types';
 import { sampleDay } from '../src/sample';
 import { RecordStore } from '../src/store';
@@ -18,7 +19,8 @@ beforeAll(async () => {
   const local = new Miniflare({ workers: [{ config: { name: 'test', compatibilityDate: '2026-12-17', manifest: { mainModule: 'index.js', modules: { 'index.js': { type: 'esm', contents: 'export default {}' } } }, env: { DB: { type: 'd1', id: 'test' } } } }] });
   stop = () => local.dispose();
   env = { DB: await local.getD1Database('DB'), SIGN_IN_LIMIT: { limit: async () => ({ success: allowed }) } };
-  const schema = readFileSync('worker/migrations/0001_accounts.sql', 'utf8').replace(/--.*/g, '');
+  const folder = 'worker/migrations';
+  const schema = readdirSync(folder).sort().map((f) => readFileSync(`${folder}/${f}`, 'utf8')).join('\n').replace(/--.*/g, '');
   await env.DB.batch(schema.split(';').filter((s) => s.trim()).map((s) => env.DB.prepare(s)));
 }, 30_000);
 afterAll(() => stop());
@@ -250,6 +252,81 @@ it('refuses other sites, missing sign-ins, oversized and unreadable requests, an
 it('says so when the site has no account server', async () => {
   const account = new Account(await RecordStore.open('static'), vi.fn(async () => new Response('<h1>Not found</h1>', { status: 404 })));
   await expect(account.signIn('sam', PASSWORD)).rejects.toThrow("aren't available");
+});
+
+/** Gives each browser its own saved preferences. Returns a function that switches between them. */
+const separatePreferences = () => {
+  const all = new Map<object, Map<string, string>>();
+  return (b: object) => {
+    const mine = all.get(b) ?? new Map<string, string>(); all.set(b, mine);
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mine.get(k) ?? null, setItem: (k: string, v: string) => { mine.set(k, v); } });
+    loadPreferences();
+  };
+};
+const done = () => { vi.unstubAllGlobals(); loadPreferences(); };
+
+it('carries preferences to other browsers, and merges changes made in both', async () => {
+  const a = await browser(); const b = await browser(); const at = separatePreferences();
+  try {
+    at(a); setPreferences({ goal: 8123, temperature: 'f' });
+    await a.account.signUp('sam', PASSWORD); await a.account.sync();
+    // A browser that joins takes the account's, whatever it used before.
+    at(b); setPreferences({ goal: 5000 });
+    await b.account.signIn('sam', PASSWORD); await b.account.sync();
+    expect(preferences()).toEqual({ ...DEFAULTS, goal: 8123, temperature: 'f' });
+
+    b.online = false; setPreferences({ clock: '24' });
+    await expect(b.account.syncPreferences()).rejects.toThrow('internet');
+    at(a); setPreferences({ goal: null, distance: 'mi' }); expect(await a.account.syncPreferences()).toBe(true);
+    b.online = true; at(b); await b.account.sync();
+    const both = { ...DEFAULTS, temperature: 'f', distance: 'mi', clock: '24' };
+    expect(preferences()).toEqual(both);
+    at(a); await a.account.sync(); expect(preferences()).toEqual(both);
+
+    // Nothing is sent again once both agree, and the server never sees a preference.
+    a.calls.length = 0; await a.account.syncPreferences(); expect(a.calls).toHaveLength(1);
+    expect(b.calls.map((c) => c.body).join()).not.toContain('8123');
+    const stored = await env.DB.prepare('SELECT preferences FROM users').first<string>('preferences');
+    expect(stored).toMatch(/^[A-Za-z0-9+/]+=*$/);
+  } finally { done(); }
+});
+
+it('uploads preferences chosen before accounts kept them', async () => {
+  const a = await browser(); const b = await browser(); const at = separatePreferences();
+  try {
+    at(a); await a.account.signUp('sam', PASSWORD);
+    localStorage.setItem('open-ring-preferences', JSON.stringify({ ...DEFAULTS, goal: 9000 })); loadPreferences();
+    await a.account.sync();
+    at(b); await b.account.signIn('sam', PASSWORD); await b.account.sync();
+    expect(preferences().goal).toBe(9000);
+  } finally { done(); }
+});
+
+it('keeps a preference changed while an earlier one is being saved', async () => {
+  const a = await browser(); const at = separatePreferences();
+  const { fetch } = worker;
+  try {
+    at(a); await a.account.signUp('sam', PASSWORD); setPreferences({ goal: 4000 });
+    const slow = vi.spyOn(worker, 'fetch').mockImplementation(async (r, e) => { if (r.method === 'PUT') setPreferences({ goal: 6000 }); return fetch(r, e); });
+    try { await a.account.syncPreferences(); } finally { slow.mockRestore(); }
+    await a.account.syncPreferences();
+    expect(preferences().goal).toBe(6000);
+    a.calls.length = 0; await a.account.syncPreferences(); expect(a.calls).toHaveLength(1);
+  } finally { done(); }
+});
+
+it('resets preferences on signing out, after saving them, and keeps accounts apart', async () => {
+  const a = await browser(); const at = separatePreferences();
+  try {
+    at(a); await a.account.signUp('sam', PASSWORD); setPreferences({ stepLength: 75 });
+    await a.account.signOut(); expect(preferences()).toEqual(DEFAULTS);
+    await a.account.signUp('kim', PASSWORD); await a.account.sync(); expect(preferences()).toEqual(DEFAULTS);
+    await a.account.signOut();
+    await a.account.signIn('sam', PASSWORD); await a.account.sync(); expect(preferences().stepLength).toBe(75);
+    const put = (body: string, cookie = '') => worker.fetch(request('/api/preferences', 'PUT', body, cookie), env).then((r) => r.status);
+    expect([await put('{"data":"AAAA"}'), await put('{"data":"<b>"}', a.cookie), await put('x'.repeat(4001), a.cookie)]).toEqual([401, 400, 413]);
+    await a.account.deleteAccount(); expect(preferences().stepLength).toBe(75);
+  } finally { done(); }
 });
 
 /** Erases when told to, like a ring that always obeys. */

@@ -21,7 +21,7 @@
   <h1>Where your readings go</h1>
   <p class="lede">They stay in your browser. Nothing is sent anywhere unless you create an account. If you do, your browser encrypts the readings first, and we can't read them.</p>
 <h2>Without an account</h2>
-  <p>Readings go from the ring to your browser and are stored there. <strong>Delete saved readings</strong> removes them. Your preferences, such as a steps goal, also stay in your browser. They are never sent to an account, and signing out keeps them. If you import the aaboRing app's log files, your browser reads them itself. It keeps the readings and the ring's address, and nothing else from the files. There are no analytics, ads or outside fonts, and the page's security policy blocks requests to every other site.</p>
+  <p>Readings go from the ring to your browser and are stored there. <strong>Delete saved readings</strong> removes them. Your preferences, such as a steps goal, also stay in your browser. If you import the aaboRing app's log files, your browser reads them itself. It keeps the readings and the ring's address, and nothing else from the files. There are no analytics, ads or outside fonts, and the page's security policy blocks requests to every other site.</p>
   <h2>With an account</h2>
   <div class="scroll" tabindex="0" role="region" aria-label="What the server can see"><table>
     <thead><tr><th scope="col">Stored</th><th scope="col">Can the server read it?</th></tr></thead>
@@ -29,6 +29,7 @@
       <tr><td>Username, and when you joined</td><td>Yes</td></tr>
       <tr><td>When and how much you upload</td><td>Partly</td></tr>
       <tr><td>Readings, ring address and model</td><td>No, encrypted</td></tr>
+      <tr><td>Preferences, such as a steps goal</td><td>No, encrypted</td></tr>
       <tr><td>Password</td><td>No, it never leaves your browser</td></tr>
     </tbody>
   </table></div>
@@ -38,7 +39,7 @@
   <p>Encryption protects your readings if the database leaks. It can't protect you from whoever runs the site, because they could change the page's code. If that matters to you, don't use an account, or <a href="https://github.com/hirawat-ll/open-ring/blob/main/docs/ACCOUNTS.md">host your own copy</a>.</p>
   <h2>Who else is involved</h2>
   <p>Cloudflare runs the server and handles your IP address, as it does for any site it hosts. We use the address to limit sign-in attempts and don't store it. We don't log visits. If you find this site through Google, Google tells us the search words and page as totals, never who you are.</p>
-  <p class="note">Updated <time datetime="2026-12-23">23 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+  <p class="note">Updated <time datetime="2026-12-29">29 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
 </article>
 </main>
 <!--footer-->

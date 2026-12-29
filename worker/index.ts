@@ -120,6 +120,16 @@ const routes: Record<string, (request: Request, env: Env, url: URL) => Promise<R
     if (!id) throw new Refused(507, 'Your account is full. New readings stay in this browser.');
     return json({}, 201);
   },
+  async 'GET /api/preferences'(request, env) {
+    const data = await env.DB.prepare('SELECT preferences FROM users WHERE id = ?').bind(await userId(request, env)).first<string>('preferences');
+    return json({ data });
+  },
+  async 'PUT /api/preferences'(request, env) {
+    const user = await userId(request, env);
+    const data = field(await body(request, 4000), 'data', /^[A-Za-z0-9+/]+={0,2}$/);
+    await env.DB.prepare('UPDATE users SET preferences = ? WHERE id = ?').bind(data, user).run();
+    return json({});
+  },
   async 'DELETE /api/batches'(request, env) {
     await env.DB.prepare('DELETE FROM batches WHERE user_id = ?').bind(await userId(request, env)).run();
     return json({});

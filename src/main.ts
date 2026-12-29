@@ -86,7 +86,7 @@ function renderTrends(days: number[]): void {
   // Until someone chooses, use the shortest range that holds everything, up to 90 days.
   const chosen = range ?? RANGES.find(([, n]) => n >= Math.min(total, 90))![1];
   $('ranges').replaceChildren(...RANGES.map(([name, n]) => {
-    const b = document.createElement('button'); b.className = 'quiet'; b.textContent = name; b.setAttribute('aria-pressed', String(n === chosen));
+    const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', String(n === chosen));
     b.onclick = () => { range = n; render(); $('ranges').querySelector<HTMLElement>('[aria-pressed=true]')?.focus(); };
     return b;
   }));
@@ -100,8 +100,7 @@ function renderTrends(days: number[]): void {
 }
 
 function render(): void {
-  $('sample').textContent = sample ? 'Close sample data' : 'Try sample data';
-  $('erase').hidden = sample;
+  $('sample-bar').hidden = !sample;
   const days = [...new Set(saved.map((r) => startOfDay(r.time)))].sort((a, b) => a - b);
   if (day === null || !days.includes(day)) day = days.at(-1) ?? null;
   const today = day === null ? [] : saved.filter((r) => r.time >= day! && r.time < nextDay(day!));
@@ -116,7 +115,7 @@ function render(): void {
   };
   const moveDial = drawDial($<SVGSVGElement>('dial'), today, day, point);
   $('day').hidden = $('day-head').hidden = day === null;
-  $('intro').hidden = day !== null || ring !== null;
+  layout();
   const when = (t: number) => (startOfDay(t) === startOfDay(Date.now()) ? clock(t) : `${clock(t)}, ${new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' })}`);
   const latest = today.findLast((r) => r.heartRate !== null);
   centre = latest ? [String(latest.heartRate), `bpm at ${when(latest.time)}`] : ['–', 'No readings yet'];
@@ -124,18 +123,21 @@ function render(): void {
   const fromRing = today.filter((r) => !isImported(r)); const worn = fromRing.filter((r) => r.worn && !r.charging).length; const saysWorn = fromRing.some((r) => r.worn !== null); const fromApp = today.length - fromRing.length;
   const logged = fromApp ? `${fromApp} ${fromApp === 1 ? 'reading' : 'readings'} from the aaboRing app's logs, which don't say when the ring was worn.` : '';
   $('dial-text').textContent = day === null ? 'No saved readings.' : [saysWorn ? `${worn} of ${fromRing.length} readings on ${new Date(day).toLocaleDateString([], { day: 'numeric', month: 'long' })} were taken while the ring was worn.` : fromRing.length ? `${fromRing.length} records from the ring, which doesn't say when it was worn.` : '', logged].filter(Boolean).join(' ');
-  if (day === null) { redraw = () => {}; return; }
+  if (day === null) { view = 'day'; showView(false); redraw = () => {}; return; }
   if (days.length < 2) view = 'day';
-  $('views').hidden = days.length < 2;
-  for (const v of ['day', 'trends']) { $(`${v}-view`).hidden = v !== view; $(`view-${v}`).setAttribute('aria-pressed', String(v === view)); }
+  showView(days.length > 1);
 
   const index = days.indexOf(day);
   button('previous').disabled = index <= 0;
   button('next').disabled = index >= days.length - 1;
   button('previous').onclick = () => { day = days[index - 1]!; render(); };
   button('next').onclick = () => { day = days[index + 1]!; render(); };
-  $('day-title').textContent = new Date(day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + (sample ? ' (sample data)' : '');
-  $('day-about').textContent = [fromRing.length ? saysWorn ? `${fromRing.length} records from the ring, ${worn} of them while worn.` : `${fromRing.length} records from the ring, which doesn't say when it was worn.` : '', logged, 'Point at the ring or a chart to read any moment.'].filter(Boolean).join(' ');
+  $('day-title').textContent = new Date(day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  const [summary] = summarise(today);
+  $('day-about').textContent = [summary?.worn == null ? '' : `Worn for ${(summary.worn / 3_600_000).toFixed(1)} hours.`, 'Point at the dial or a chart to read any moment.'].filter(Boolean).join(' ');
+  $('legend-worn').hidden = worn === 0; $('legend-charging').hidden = !today.some((r) => r.charging);
+  $('table-title').textContent = `All ${today.length.toLocaleString()} ${today.length === 1 ? 'reading' : 'readings'} this day`;
+  $('records').textContent = [fromRing.length ? saysWorn ? `${fromRing.length} records from the ring, ${worn} of them while worn.` : `${fromRing.length} records from the ring, which doesn't say when it was worn.` : '', logged].filter(Boolean).join(' ');
   $('from-app').hidden = !today.some((r) => isImported(r) && r.heartRate !== null);
   // The newest reading of each measure that day.
   const vital = (name: string, tint: string, unit: string, value: (r: HistoryRecord) => number | null) => {
@@ -146,14 +148,15 @@ function render(): void {
     div.append(dt, dd); return [div];
   };
   $('vitals').replaceChildren(
-    ...vital('Variability', 'heart', ' ms', (r) => r.hrv), ...vital('Oxygen', 'breath', '%', (r) => r.spo2), ...vital('Breathing', 'breath', ' a min', (r) => r.respiration),
-    ...vital('Skin', 'body', ` ${temperatureUnit()}`, (r) => degrees(r.temperature)), ...vital('Steps', 'body', '', (r) => r.steps), ...vital('Battery', '', '%', (r) => r.battery));
+    ...vital('Variability', 'heart', ' ms', (r) => r.hrv), ...vital('Oxygen', 'breath', '%', (r) => r.spo2), ...vital('Breathing', 'breath', '/min', (r) => r.respiration),
+    ...vital('Skin', 'body', ` ${temperatureUnit()}`, (r) => degrees(r.temperature)));
   // Uses the steps counted that day, as in the trends. The ring's own total can start before midnight.
-  const counted = summarise(today)[0]?.steps ?? null; const { goal } = preferences(); const far = counted === null ? null : distanceOf(counted);
-  $('walk').hidden = goal === null && far === null;
-  $('walk-text').textContent = counted === null ? 'No steps counted this day' : [goal === null ? `${counted.toLocaleString()} steps this day` : `${counted.toLocaleString()} of ${goal.toLocaleString()} steps`, far].filter((s) => s !== null).join(', ');
+  const counted = summary?.steps ?? null; const { goal } = preferences(); const far = counted === null ? null : distanceOf(counted);
+  $('walk').hidden = counted === null && goal === null;
+  $('walk-count').textContent = counted === null ? 'None counted' : counted.toLocaleString();
+  $('walk-more').textContent = counted === null ? '' : [goal === null ? null : `of ${goal.toLocaleString()}`, far].filter((s) => s !== null).join(', ');
   const bar = $<HTMLProgressElement>('walk-bar'); bar.hidden = goal === null || counted === null; bar.max = goal ?? 1; bar.value = Math.min(counted ?? 0, bar.max);
-  button('previous').hidden = button('next').hidden = days.length < 2;
+  $('day-steps').hidden = days.length < 2;
   const note = (r: HistoryRecord, field: AppChange['field']) => {
     const owner = r as HistoryRecord & { model: string }; const change = changes(owner).find((c) => c.field === field);
     return change ? `${clock(r.time)}. ${ringById(owner.model)!.officialApp!.name} would store ${change.becomes}` : null;
@@ -165,6 +168,7 @@ function render(): void {
   if (view === 'trends') renderTrends(days); else redraw();
 
   const changed = today.filter((r) => changes(r).length).length;
+  $('circled').hidden = !today.some((r) => changes(r).some((c) => c.field !== 'worn'));
   const apps = [...new Set(today.map((r) => ringById(r.model)?.officialApp).filter((a) => a !== undefined))].map((a) => `${a.name} ${a.version}`).join(' and ');
   $('changes').hidden = changed === 0;
   $('changes').textContent = `${changed} of ${today.length} readings would be changed by the official app before it stores them, going by the code of ${apps}. Heart rate and oxygen ones are circled, and the table lists them all.`;
@@ -182,12 +186,23 @@ function render(): void {
   $('table').replaceChildren(thead, tbody);
 }
 
+function showView(choice: boolean): void {
+  $('views').hidden = !choice; $('ranges').hidden = view !== 'trends';
+  for (const v of ['day', 'trends']) { $(`${v}-view`).hidden = v !== view; $(`view-${v}`).setAttribute('aria-pressed', String(v === view)); }
+}
+/** The first steps show until there is a ring or a reading. They have their own Connect button, so the one at the top waits. */
+function layout(): void {
+  const first = day === null && ring === null;
+  $('intro').hidden = !first; $('connect').hidden = first || ring !== null;
+}
+const focusConnect = () => (button('connect').hidden ? button('connect-first') : button('connect')).focus();
+const allowConnect = (yes: boolean) => { for (const id of ['connect', 'connect-first', 'any']) button(id).disabled = !yes; };
 function connected(on: boolean): void {
-  for (const id of ['disconnect', 'device']) $(id).hidden = !on;
+  $('ring').hidden = !on;
   $('measure').hidden = !(on && ring?.measure);
   $('sync').hidden = !(on && ring?.history);
-  for (const id of ['connect', 'sample', 'any']) $(id).hidden = on;
-  $('intro').hidden = on || day !== null;
+  $('any').hidden = on;
+  layout();
   if (!on) $('live').hidden = true;
 }
 function onPacket(p: Packet): void {
@@ -203,7 +218,7 @@ async function loadSaved(): Promise<void> {
 async function start(anyName = false): Promise<void> {
   if (ring || connecting) return;
   if (!isSupported()) { say("This browser can't use Bluetooth. Open the page in Chrome or Edge on a computer or Android phone."); return; }
-  connecting = button('connect').disabled = button('any').disabled = true;
+  connecting = true; allowConnect(false);
   let client: Ring | null = null;
   try {
     const link = await connect(rings, anyName);
@@ -214,7 +229,7 @@ async function start(anyName = false): Promise<void> {
     link.transport.onClose(() => {
       if (ring !== mine) return;
       ring = null; stop?.abort(); connected(false); say('The ring disconnected. Connect again when it is close.');
-      button('connect').focus();
+      focusConnect();
     });
     $('log-wrap').hidden = false;
     const { definition } = link;
@@ -235,12 +250,14 @@ async function start(anyName = false): Promise<void> {
     // The nameless fallback must not relabel readings already saved from a known model.
     model = definition.names.length ? definition.id : saved.find((r) => r.ring === ringId && !isImported(r))?.model ?? definition.id;
     if (ring !== client) return;
-    showDevice = () => facts('device', [
-      ['Ring', [link.name, info?.color?.toLowerCase(), info?.size ? `size ${info.size}` : ''].filter(Boolean).join(', ')],
-      ...(battery ? [['Battery', `${battery.percent === null ? or(battery.millivolts, 'mV') : `${battery.percent}%`}${battery.charging ? ', charging' : ''}`] as [string, string]] : []),
+    $('ring-name').textContent = link.name;
+    $('ring-battery').textContent = battery ? `Battery ${battery.percent === null ? or(battery.millivolts, 'mV') : `${battery.percent}%`}${battery.charging ? ', charging' : ''}` : '';
+    const about = [info?.color?.toLowerCase(), info?.size ? `size ${info.size}` : ''].filter(Boolean).join(', ');
+    showDevice = () => { facts('device', [
+      ...(about ? [['Ring', about] as [string, string]] : []),
       ...(temperature === undefined ? [] : [['Skin temperature', or(degrees(temperature), temperatureUnit())] as [string, string]]),
       ...(info?.firmware ? [['Firmware', info.firmware] as [string, string]] : []),
-    ]);
+    ]); $('device-wrap').hidden = $('device').hidden; };
     showDevice(); connected(true);
     const notice = [
       definition.tested ? '' : 'Nobody has tested this ring with open-ring, so readings may be wrong. Compare them with the official app.',
@@ -254,7 +271,7 @@ async function start(anyName = false): Promise<void> {
     void client?.close();
     connected(false); say(explain(e));
   } finally {
-    connecting = button('connect').disabled = button('any').disabled = false;
+    connecting = false; allowConnect(true);
   }
 }
 
@@ -322,33 +339,33 @@ function save(name: string, type: string, text: string): void {
 }
 const fileName = (extension: string) => `open-ring${sample ? '-sample' : ''}-${new Date().toISOString().slice(0, 10)}.${extension}`;
 
-button('connect').onclick = () => void start();
+button('connect').onclick = button('connect-first').onclick = () => void start();
 button('any').onclick = () => void start(true);
-button('disconnect').onclick = () => { const c = ring; ring = null; stop?.abort(); void c?.close(); connected(false); say(''); announce('Disconnected.'); button('connect').focus(); };
+button('disconnect').onclick = () => { const c = ring; ring = null; stop?.abort(); void c?.close(); connected(false); say(''); announce('Disconnected.'); focusConnect(); };
 button('sync').onclick = () => void sync();
 button('measure').onclick = () => void measure();
 /** Whole made-up days, so there is something to see at any hour. */
 function openSample(): void {
   sample = true; saved = sampleDays(45, startOfDay(Date.now()) - 60_000).map((r) => ({ ...r, model: 'sr09' })); day = null;
-  say('This is invented sample data, not from a ring.'); render();
+  say(''); render();
 }
-button('sample').onclick = async () => {
-  if (!sample) { openSample(); return; }
-  await loadSaved(); day = null; say(''); render();
-};
-const downloads = $<HTMLDialogElement>('download-panel');
-button('download').onclick = () => {
+button('sample').onclick = () => { openSample(); button('sample-close').focus(); };
+button('sample-close').onclick = async () => { await loadSaved(); day = null; say(''); render(); if (!ring) focusConnect(); };
+const dataPanel = $<HTMLDialogElement>('data-panel');
+function describeData(): void {
   const days = new Set(saved.map((r) => startOfDay(r.time))).size;
-  $('download-about').textContent = `${sample ? 'Sample data' : store ? 'Everything saved in this browser' : 'Everything copied from the ring just now'}: ${saved.length.toLocaleString()} ${saved.length === 1 ? 'reading' : 'readings'} from ${days} ${days === 1 ? 'day' : 'days'}.`;
-  downloads.showModal();
-};
-button('download-close').onclick = () => downloads.close();
-button('csv').onclick = () => { save(fileName('csv'), 'text/csv', toCsv(saved)); downloads.close(); };
-button('json').onclick = () => { save(fileName('json'), 'application/json', toJson(saved)); downloads.close(); };
+  $('data-about').textContent = saved.length === 0 ? 'Nothing saved yet.' : `${sample ? 'Sample data' : store ? 'Everything saved in this browser' : 'Everything copied from the ring just now'}: ${saved.length.toLocaleString()} ${saved.length === 1 ? 'reading' : 'readings'} from ${days} ${days === 1 ? 'day' : 'days'}.`;
+  $('download').hidden = saved.length === 0; $('erase-wrap').hidden = sample || saved.length === 0;
+}
+button('data').onclick = () => { describeData(); dataPanel.showModal(); };
+button('data-close').onclick = () => dataPanel.close();
+button('csv').onclick = () => { save(fileName('csv'), 'text/csv', toCsv(saved)); dataPanel.close(); };
+button('json').onclick = () => { save(fileName('json'), 'application/json', toJson(saved)); dataPanel.close(); };
 button('erase').onclick = async () => {
   if (!sample) {
     const online = await account?.current();
     if (!confirm(`Delete every reading saved in this browser${online ? ' and in your account' : ''}? This cannot be undone. Readings still on the ring${online ? ', or in other browsers you use,' : ''} are not affected.`)) return;
+    dataPanel.close();
     try { await account?.eraseReadings(); } catch (e) { say(explain(e)); return; }
   }
   await loadSaved(); day = null; say(''); render();
@@ -364,13 +381,17 @@ async function addImported({ rings: found }: AppLogs): Promise<string> {
     const kept = sample ? [] : saved; sample = false;
     saved = tidyImports([...kept, ...found.flatMap((f) => f.records.map((r) => ({ ...r, ring: f.ring, model: APP_MODEL })))].sort((a, b) => a.time - b.time));
   }
-  day = startOfDay(newest); render();
+  day = startOfDay(newest); render(); describeData();
   const text = added === 0 ? 'These readings were already here.' : `Added ${added.toLocaleString()} ${added === 1 ? 'reading' : 'readings'}.${added < total ? ' The rest were already here.' : ''}`;
   return [text, await saveOnline()].filter(Boolean).join(' ');
 }
 setUpImportPanel(addImported);
 
-for (const v of ['day', 'trends'] as const) button(`view-${v}`).onclick = () => { view = v; render(); };
+for (const v of ['day', 'trends'] as const) button(`view-${v}`).onclick = () => {
+  // The Stop button goes out of sight with the dial, so the sensor must not stay on.
+  if (v === 'trends') stop?.abort();
+  view = v; render();
+};
 
 let width = 0;
 const resized = new ResizeObserver(([entry]) => {
@@ -391,11 +412,18 @@ function savedRings(): [string, string][] {
 }
 
 loadPreferences();
-setUpPreferencesPanel(() => { if (ring) showDevice(); render(); });
+const showPreferences = () => { if (ring) showDevice(); render(); };
+const refillPreferences = setUpPreferencesPanel(showPreferences, async () => {
+  if (!account) return '';
+  const before = preferences();
+  try { return await account.syncPreferences() ? 'Saved to your account.' : ''; }
+  catch (e) { return `Not saved to your account yet. ${explain(e)}`; }
+  finally { if (preferences() !== before) { showPreferences(); refillPreferences(); } }
+});
 try {
   store = await RecordStore.open(); await loadSaved();
   account = new Account(store);
-  saveOnline = setUpAccountPanel(account, { rings: savedRings, reload: async () => { if (sample) return; await loadSaved(); render(); } });
+  saveOnline = setUpAccountPanel(account, { rings: savedRings, reload: async () => { if (sample) return; await loadSaved(); render(); }, preferencesChanged: () => { showPreferences(); refillPreferences(); } });
 } catch (e) {
   $('account').hidden = true;
   say(e instanceof StoreBlocked ? 'open-ring is open in another tab. Close that tab, then reload this page to see your saved readings.' : "This browser won't let the page save readings, so they will disappear when you close it.");

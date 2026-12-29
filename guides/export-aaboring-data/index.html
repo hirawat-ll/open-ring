@@ -19,7 +19,7 @@
 <article>
   <p class="crumbs"><a href="/">Home</a> / <a href="/guides/">Guides</a></p>
   <h1>How to export aaboRing data to CSV or JSON</h1>
-  <p class="lede">Open open-ring in Chrome or Edge, connect the ring, wait for the copy to finish, then choose Download data and pick CSV or JSON. It is free, and you don't need an account. You only get what is still stored on the ring, so copy it before the aaboRing app syncs.</p>
+  <p class="lede">Open open-ring in Chrome or Edge, connect the ring, wait for the copy to finish, then choose Data and pick CSV or JSON. It is free, and you don't need an account. You only get what is still stored on the ring, so copy it before the aaboRing app syncs.</p>
   <h2>Before you start</h2>
   <ul>
     <li>Use Chrome or Edge on a computer or an Android phone. Safari, Firefox and all iPhone browsers can't use Bluetooth from a web page.</li>
@@ -31,7 +31,7 @@
     <li><a href="/app/">Open the app</a> and keep the ring next to your computer or phone.</li>
     <li>Choose <strong>Connect ring</strong> and pick the name that starts with <code>SR09</code>.</li>
     <li>Wait while your history copies. It starts by itself. The readings also stay on the ring, unless you are signed in to an account. Then the ring is cleared once your account has a checked copy. To copy again later, choose <strong>Copy history</strong>.</li>
-    <li>Choose <strong>Download data</strong>, then <strong>Spreadsheet</strong> for a CSV file, or <strong>Full data</strong> for a JSON file. The file holds every reading saved in your browser, not just the day on screen.</li>
+    <li>Choose <strong>Data</strong> at the top, then <strong>Spreadsheet</strong> for a CSV file, or <strong>Full data</strong> for a JSON file. The file holds every reading saved in your browser, not just the day on screen.</li>
   </ol>
   <h2>What is in the file</h2>
   <p>The ring stores one record every five minutes. An empty cell means there was no reading. Nothing is filled in.</p>
@@ -60,13 +60,13 @@
   <p>The aaboRing app keeps log files on the phone for five days. The ones we looked at, from version 3.0.50, held about two weeks of skin temperature, and heart rate and steps for the days opened in the app.</p>
   <ol>
     <li>Share the log files from the aaboRing app and save them on the device where you use open-ring.</li>
-    <li><a href="/app/">Open the app</a>, go to <strong>Import from the aaboRing app</strong> and choose <strong>Choose log files</strong>. You can pick several at once.</li>
+    <li><a href="/app/">Open the app</a>, choose <strong>Data</strong>, and under <strong>Import from the aaboRing app</strong> choose <strong>Choose log files</strong>. You can pick several at once.</li>
     <li>Check what was found, then choose <strong>Add readings</strong>.</li>
   </ol>
   <p>Imported readings have <code>aaboring-app</code> in the <code>model</code> column. Their <code>worn</code> and <code>raw</code> cells are empty, because the logs don't say. The app may already have changed some heart rates. The logs also hold account details, so don't share them.</p>
   <h2>Read next</h2>
   <ul><li><a href="/guides/aaboring-app-readings/">Does the aaboRing app change your readings?</a></li><li><a href="/guides/aaboring-not-connecting/">aaboRing not connecting?</a></li></ul>
-  <p class="note">Updated <time datetime="2026-12-23">23 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
+  <p class="note">Updated <time datetime="2026-12-29">29 December 2026</time>. Something wrong or missing? <a href="https://github.com/hirawat-ll/open-ring/issues">Tell us on GitHub</a>.</p>
 </article>
 </main>
 <!--footer-->

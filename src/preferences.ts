@@ -1,4 +1,4 @@
-/** How the app shows readings. Saved in this browser only, and never applied to what is stored or exported. */
+/** How the app shows readings. Saved in this browser, and in the account if there is one. Never applied to what is stored or exported. */
 export interface Preferences {
   /** Steps to reach each day. Null means no goal. */
   goal: number | null;
@@ -18,6 +18,12 @@ const KEY = 'open-ring-preferences';
 /** What is in use now. The landing page never loads any, so it keeps the defaults. */
 let now: Readonly<Preferences> = DEFAULTS;
 export const preferences = (): Readonly<Preferences> => now;
+type Key = keyof Preferences;
+const KEYS = Object.keys(DEFAULTS) as Key[];
+/** Changed here since the account last had a copy. */
+let pending: Key[] = [];
+/** The browser refused the last save, so what it holds is older than what is in use. */
+let unsaved = false;
 
 const within = (v: unknown, { min, max }: { min: number; max: number }): number | null => (typeof v === 'number' && v >= min && v <= max ? v : null);
 const oneOf = <T extends string>(v: unknown, options: readonly T[]): T => options.find((o) => o === v) ?? options[0]!;
@@ -32,15 +38,56 @@ export function clean(value: unknown): Preferences {
   };
 }
 
+const same = (a: Preferences, b: Preferences): boolean => KEYS.every((k) => a[k] === b[k]);
+/** Keeps the same object if nothing changed, so callers can tell. */
+const use = (next: Preferences): void => { if (!same(now, next)) now = next; };
+function read(): void {
+  const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+  const listed = (value as { pending?: unknown } | null)?.pending;
+  use(clean(value)); pending = Array.isArray(listed) ? KEYS.filter((k) => listed.includes(k)) : [];
+}
+function write(): boolean {
+  try { localStorage.setItem(KEY, JSON.stringify({ ...now, pending })); unsaved = false; } catch { unsaved = true; }
+  return !unsaved;
+}
+/** Another tab may have changed them. */
+function refresh(): void {
+  if (!unsaved) try { read(); } catch { /* keep what is in use */ }
+}
+
 /** Reads what this browser saved. Storage can be blocked or hold something odd, and then the defaults apply. */
 export function loadPreferences(): void {
-  try { now = clean(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { now = DEFAULTS; }
+  unsaved = false;
+  try { read(); } catch { now = DEFAULTS; pending = []; }
 }
 /** Changes some of them at once. Returns false if the browser wouldn't save them, so they last until the page closes. */
 export function setPreferences(change: Partial<Preferences>): boolean {
-  now = clean({ ...now, ...change });
-  try { localStorage.setItem(KEY, JSON.stringify(now)); return true; } catch { return false; }
+  refresh();
+  const before = now; use(clean({ ...now, ...change }));
+  pending = KEYS.filter((k) => pending.includes(k) || now[k] !== before[k]);
+  return write();
 }
+
+/** How `account.ts` keeps the account's copy and this browser's the same. */
+export const preferencesCopy = {
+  /**
+   * Takes the account's preferences, except for any changed here since the last sync. `held` is null if the account has none.
+   * Returns what the account should store, or null if it already has it.
+   */
+  merge(held: unknown): Preferences | null {
+    refresh();
+    if (held !== null) { use({ ...clean(held), ...Object.fromEntries(pending.map((k) => [k, now[k]])) }); write(); }
+    return pending.length || (held === null && !same(now, DEFAULTS)) ? now : null;
+  },
+  /** The account now holds these. Anything changed while they were on their way still has to go. */
+  saved(sent: Preferences): void {
+    refresh(); pending = pending.filter((k) => now[k] !== sent[k]); write();
+  },
+  /** Someone signed in to an account this browser didn't have, so what the account holds comes first. */
+  joined(): void { refresh(); pending = []; write(); },
+  /** Back to the defaults, so the next person's account can't pick these up. */
+  clear(): void { use(DEFAULTS); pending = []; write(); },
+};
 
 /** Spread into the options of `toLocaleTimeString`. */
 export const hours = (): Intl.DateTimeFormatOptions => (now.clock === 'auto' ? {} : { hourCycle: now.clock === '12' ? 'h12' : 'h23' });

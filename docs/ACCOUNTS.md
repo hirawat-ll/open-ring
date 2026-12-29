@@ -1,6 +1,6 @@
 # Accounts
 
-Accounts are optional. Without one, open-ring sends nothing anywhere. With one, it keeps an encrypted copy of your readings on the site's server, so you can see them in another browser.
+Accounts are optional. Without one, open-ring sends nothing anywhere. With one, it keeps an encrypted copy of your readings and preferences on the site's server, so you can see them in another browser.
 
 ## What the server can see
 
@@ -9,6 +9,7 @@ Accounts are optional. Without one, open-ring sends nothing anywhere. With one, 
 | Username, and when the account was created | Yes |
 | When and how much you upload | Partly: it sees requests as they arrive, and stores their sizes |
 | Readings, ring addresses and models | No, encrypted |
+| Preferences, such as a steps goal | No, encrypted |
 | Password | No, it never leaves the browser |
 
 Cloudflare runs the server and handles your IP address, as it does for the page itself. The Worker uses the address to limit sign-in attempts and does not store it.
@@ -32,7 +33,7 @@ Sign in, choose your username, then **Change password**. You need the current pa
 2. The other key encrypts a random data key. The server stores that encrypted key and returns it when you sign in.
 3. The data key encrypts batches of up to 500 readings (gzip, then AES-GCM). The browser keeps this key in a form that page code can use but not read out.
 4. To change the password, the browser fetches the encrypted data key with the current password, unlocks it, and encrypts it for the new one. The server swaps it only if the current password was right, and ends every earlier sign-in.
-5. To sync, the browser fetches batches it hasn't seen, then uploads the readings that aren't in the account yet.
+5. To sync, the browser first brings preferences together (see below). It then fetches batches it hasn't seen, and uploads the readings that aren't in the account yet.
 
 The code is in [`src/vault.ts`](../src/vault.ts), [`src/account.ts`](../src/account.ts) and [`worker/index.ts`](../worker/index.ts).
 
@@ -41,12 +42,21 @@ The code is in [`src/vault.ts`](../src/vault.ts), [`src/account.ts`](../src/acco
 | Action | This browser | Account | Other browsers |
 |---|---|---|---|
 | Sign in or create account | Adds its readings to the account | Gains them | Get them at their next sync |
-| Sign out | Uploads what is left, then deletes its readings | No change | No change |
+| Sign out | Uploads what is left, then deletes its readings and resets its preferences | No change | No change |
 | Change password | No change | Same readings, new password | Must sign in again |
 | Delete saved readings | Deleted | Deleted | Keep their copies |
 | Delete account | Kept | Deleted | Keep their copies |
 
 It syncs when the page opens, after each copy from the ring (which starts when a ring connects), and when you choose **Sync now**. A sign-in lasts 90 days.
+
+## Preferences
+
+The account holds one encrypted copy of your preferences. A change is saved to it at once, and other browsers get it at their next sync.
+
+- If two browsers changed different preferences, both changes are kept. If they changed the same one, the last to sync wins.
+- When a browser signs in to an account that already has preferences, it takes those.
+- A change made while offline, or after a sign-in expired, is saved at the next sync.
+- Deleting saved readings doesn't touch preferences.
 
 ## Clearing the ring
 

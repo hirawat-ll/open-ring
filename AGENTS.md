@@ -27,8 +27,8 @@ Run `npm test` and `npm run build` before you call a change finished.
 | `src/rings/colmi/` | The Colmi R02 family, used by boAt. Heart rate, steps and battery only. It never erases. |
 | `src/store.ts` | IndexedDB storage, CSV and JSON export |
 | `src/account.ts`, `src/account-panel.ts` | Optional account: sign-in and sync, and its dialog |
-| `src/preferences.ts`, `src/preferences-panel.ts` | Steps goal, units and clock style, and their dialog. They change what is shown, never what is stored or exported. |
-| `src/app-log.ts`, `src/import-panel.ts` | Imports readings from the official app's log files, and the section that does it. Stored apart from ring readings, under the model `aaboring-app`. |
+| `src/preferences.ts`, `src/preferences-panel.ts` | Steps goal, units and clock style, and their dialog. They change what is shown, never what is stored or exported. `preferencesCopy` keeps them the same as the account's. |
+| `src/app-log.ts`, `src/import-panel.ts` | Imports readings from the official app's log files, and the part of the Data dialog that does it. Stored apart from ring readings, under the model `aaboring-app`. |
 | `src/clean-up.ts` | Erases the ring's history after the account proves it holds a copy |
 | `src/vault.ts` | Key derivation and encryption. Changing it locks people out of stored readings. |
 | `cloudflare.config.ts` | Worker settings. Cloudflare commands use the `cf` CLI, not Wrangler. |
@@ -58,7 +58,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 
 1. **Send only commands that read, with one exception.** `isReadOnly()` in each ring's definition decides what may be sent, and `guard()` enforces it. Always open rings with `openRing()`. The exception is `isHistoryErase()`, on tested rings: `src/clean-up.ts` erases the ring's history once the signed-in person's account has returned every reading just copied. Never call it from anywhere else, weaken that check, or widen either list to a command that writes, resets, restarts or changes settings. The commands to avoid are listed in `docs/PROTOCOL.md`. Never write to service `FEF5`.
 2. **Never invent readings.** Missing values stay `null`. Don't smooth, clamp or estimate. The one estimate is distance, in `src/preferences.ts`: steps times a step length the person enters, always shown as "about" and never stored. `officialApp.changes()` only labels records; it must not alter them. Imported logs don't say if the ring was worn, so that is `null` too: never treat it as worn or not worn.
-3. **Keep data local unless the person has an account.** Send nothing before they sign in. The only network calls are to this site's own `/api/`, from `src/account.ts`. Readings and ring addresses must be encrypted in the browser first, and the password must never be sent. No analytics or remote fonts. The build sets a content security policy with `connect-src 'self'`; don't loosen it.
+3. **Keep data local unless the person has an account.** Send nothing before they sign in. The only network calls are to this site's own `/api/`, from `src/account.ts`. Readings, ring addresses and preferences must be encrypted in the browser first, and the password must never be sent. No analytics or remote fonts. The build sets a content security policy with `connect-src 'self'`; don't loosen it.
 4. **No personal data in the repo.** No real serial numbers, Bluetooth addresses or health readings, in code, tests, docs or commit messages. `fe 87` and `fe 88` messages identify a ring.
 5. **No vendor code or keys.** Describe behaviour in your own words.
 6. **Mark evidence.** Protocol facts are **Seen** (on a ring) or **Read** (in the app's code). Never turn Read into Seen without a real ring.
@@ -78,7 +78,7 @@ The page and `src/core/` must not import from a ring's folder. The page reaches 
 - Leaving a measurement must turn the sensor off, including on disconnect.
 - A free Worker gets 10 ms of CPU per request, so slow hashing belongs in the browser.
 - The build's security policy blocks inline styles, so set SVG attributes or classes, not `style=""`.
-- Signing out deletes the readings in this browser, so the next person's account can't pick them up.
+- Signing out deletes the readings and resets the preferences in this browser, so the next person's account can't pick them up.
 - Web Bluetooth needs a click, HTTPS or localhost, and Chrome or Edge. It doesn't work in embedded browser panes, so passing tests don't prove that a real ring connects. Say which of the two you checked.
 
 ## Style

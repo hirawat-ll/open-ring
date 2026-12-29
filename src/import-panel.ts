@@ -2,7 +2,7 @@ import { parseAppLogs, type AppLogs } from './app-log';
 
 const $ = <T extends Element = HTMLElement>(id: string): T => document.getElementById(id) as unknown as T;
 
-/** The section that imports the aaboRing app's log files. Nothing is saved until the person has seen what was found. `add` saves it and says how it went. */
+/** The part of the data dialog that imports the aaboRing app's log files. Nothing is saved until the person has seen what was found. `add` saves it and says how it went. */
 export function setUpImportPanel(add: (found: AppLogs) => Promise<string>): void {
   const files = $<HTMLInputElement>('import-files'); const choose = $<HTMLButtonElement>('import-choose');
   const confirm = $<HTMLButtonElement>('import-add'); const cancel = $<HTMLButtonElement>('import-cancel');
