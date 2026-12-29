@@ -277,7 +277,7 @@ async function sync(notice = ''): Promise<void> {
       : !result.complete ? `Copied ${result.records.length} of ${result.expected} readings before the ring stopped sending. Copy again to get the rest.`
       : newest && newest.time > Date.now() + 120_000 ? `Copied ${added} new readings, but the ring's clock is ahead of this device, so times may be wrong.`
       : added === 0 ? 'Already up to date. Nothing new on the ring.' : `Copied ${added} new ${added === 1 ? 'reading' : 'readings'}.`);
-    if (result.clockWrong) say(`${$('message').textContent} The ring's clock shows another date, so the times are wrong and its current day was left out. Syncing once with the ring's official app should set the clock.`);
+    if (result.clockWrong) say(`${$('message').textContent} The ring's clock shows another date, so the times are wrong and its latest hours were left out. Readings are filed under the ring's own dates. Syncing once with the ring's official app should set the clock.`);
     const shown = $('message').textContent;
     cleaning = client;
     void saveOnline().then(async (outcome) => {

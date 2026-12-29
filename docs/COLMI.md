@@ -47,7 +47,7 @@ This firmware did not answer `39` (variability history). It had no stress, oxyge
 
 The ring keeps local time without a zone. It loses the right date if the battery runs flat. Ours was more than two years behind. Setting the clock is a write (`01`), so open-ring doesn't do it. The official app should set it when it syncs, but we haven't checked that.
 
-open-ring works out the ring's date from its step entries, because those come with both a date and a number of days ago. If that is more than a day out, it asks for heart rates by the ring's dates, leaves out the ring's current day, and warns that the times are wrong. With no step entries, it can't tell.
+open-ring works out the ring's date from its step entries, because those come with both a date and a number of days ago. If that is more than a day out, it asks for heart rates by the ring's dates, and warns that the times are wrong. On the ring's current day it copies only what came before the hour of the latest step entry, because the clock must have reached that hour. Later readings are left out: that hour's steps can still grow, and later heart rate slots can hold an older day's readings. If the current day has no step entries, the whole day is left out. With no step entries, it can't tell.
 
 ## How it is stored
 

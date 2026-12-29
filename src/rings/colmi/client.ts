@@ -4,7 +4,7 @@ import { RingError, type Transport } from '../../core/transport';
 import type { Battery, HistoryRecord, HistoryResult, Measurement, Ring } from '../types';
 import {
   Command, DAYS, askBattery, askHeartRates, askSteps, calendarDay, codec, heartRateRecords, intervalOf, parseBattery, parseSteps,
-  startHeartRate, stepRecords, stopHeartRate, type CalendarDay, type StepEntry,
+  startHeartRate, stepRecords, stopHeartRate, timeOf, type CalendarDay, type StepEntry,
 } from './protocol';
 
 /** The sensor sends a rate several times while it settles. This many must arrive before the last one is used. */
@@ -47,14 +47,16 @@ export class ColmiRing implements Ring {
         }
         // One day out can be a time zone or a midnight that just passed.
         clockWrong = ringToday !== null && Math.abs(ringToday - today) > 1;
-        // With a wrong clock nobody can tell which part of the ring's current day is finished.
-        for (const entries of clockWrong ? days.slice(1) : days) records.push(...stepRecords(entries, clockWrong ? Infinity : now));
+        // A wrong clock can't be read, but it has reached the hour of the ring's latest step entry. Everything before that hour is finished.
+        const latest = days[0]!.reduce<number | null>((hour, e) => Math.max(hour ?? 0, e.hour), null);
+        const until = !clockWrong ? now : latest === null ? -Infinity : timeOf(ringToday!, latest * 60);
+        days.forEach((entries, ago) => records.push(...stepRecords(entries, clockWrong && ago > 0 ? Infinity : until)));
         const from = clockWrong ? ringToday! : today;
         for (let ago = 0; ago < DAYS; ago++) {
-          if (!(clockWrong && ago === 0)) {
+          if (!(clockWrong && ago === 0 && latest === null)) {
             const { found, lost } = await this.heartRates(from - ago);
             // Slots that haven't come round yet today can still hold an older day's readings.
-            records.push(...(clockWrong ? found : found.filter((r) => r.time <= now))); missing += lost;
+            records.push(...(clockWrong ? ago > 0 ? found : found.filter((r) => r.time < until) : found.filter((r) => r.time <= now))); missing += lost;
           }
           progress();
         }

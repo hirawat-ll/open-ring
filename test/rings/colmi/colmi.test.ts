@@ -84,6 +84,23 @@ describe('history', () => {
     expect(h.clockWrong).toBe(true);
     expect(h.records.map((r) => [r.time, r.steps ?? r.heartRate])).toEqual([[timeOf(then - 3, 660), 0], [timeOf(then - 3, 719, 59), 10], [timeOf(then - 1, 30), 70]]);
   });
+  it("copies the ring's current day up to its latest step entry when its clock is wrong", async () => {
+    const then = today - 800;
+    const { ring } = fake({
+      0x43: (f) => (f[1] === 0 ? stepsOn(then, [[9, 5], [10, 20], [16, 7]]) : none(0x43)),
+      0x15: (f) => (dayAsked(f) === then ? ratesOn(then, { 540: 64, 955: 70, 960: 98, 1200: 99 }) : none(0x15)),
+    });
+    const h = await ring.history!();
+    expect(h).toMatchObject({ clockWrong: true, complete: true });
+    expect(h.records.filter((r) => r.heartRate).map((r) => [r.time, r.heartRate])).toEqual([[timeOf(then, 540), 64], [timeOf(then, 955), 70]]);
+    expect(h.records.filter((r) => r.steps !== null).map((r) => r.steps)).toEqual([0, 5, 25]);
+  });
+  it("leaves out the ring's current day when its clock is wrong and it has no steps to go by", async () => {
+    const then = today - 800; const { ring, radio } = fake({ 0x43: (f) => (f[1] === 1 ? stepsOn(then - 1, [[9, 5]]) : none(0x43)), 0x15: () => none(0x15) });
+    const h = await ring.history!();
+    expect(h.records.map((r) => r.steps)).toEqual([0, 5]);
+    expect(radio.sent.some((f) => f[0] === 0x15 && dayAsked(f) === then)).toBe(false);
+  });
   it("does not file another day's readings under the day it asked for", async () => {
     const { ring } = fake({ 0x43: () => none(0x43), 0x15: (f) => (dayAsked(f) === today - 2 ? ratesOn(today - 5, { 30: 70 }) : none(0x15)) });
     expect(await ring.history!()).toMatchObject({ records: [], complete: false });
